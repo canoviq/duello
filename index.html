@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Almanca düello</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column. Header, two player cards side by side, one main card that changes by phase. */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --ink:#17212b; --muted:#5b6876; --line:#d9dfe5;
+  --p0:#0b7a85; --p0-soft:#dcf1f3; --p1:#8a3fa6; --p1-soft:#efe1f5;
+  --ok:#1d7a46; --ok-soft:#dff3e6; --bad:#b3261e; --bad-soft:#fbe4e2; --focus:#2563eb;
+  --radius:10px;
+  --font-d:"Space Grotesk",system-ui,sans-serif; --font-b:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121820; --surface:#1b242e; --ink:#e8edf2; --muted:#9aa7b4; --line:#2c3843;
+    --p0:#4cc3cf; --p0-soft:#123c42; --p1:#c58be0; --p1-soft:#3a2547;
+    --ok:#5bd08c; --ok-soft:#173826; --bad:#ff8a80; --bad-soft:#43201e; --focus:#7aa2ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121820; --surface:#1b242e; --ink:#e8edf2; --muted:#9aa7b4; --line:#2c3843;
+  --p0:#4cc3cf; --p0-soft:#123c42; --p1:#c58be0; --p1-soft:#3a2547;
+  --ok:#5bd08c; --ok-soft:#173826; --bad:#ff8a80; --bad-soft:#43201e; --focus:#7aa2ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.55;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--font-d);font-size:28px;line-height:1.15;margin:0;font-weight:700;text-wrap:balance}
+h2{font-family:var(--font-d);font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+p{margin:0}
+.mut{color:var(--muted)}
+.sub{font-size:14px;margin-top:4px}
+.chip{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.chip.on{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.nick{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.nick input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px;width:180px;max-width:100%}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;min-width:0;border-top-width:4px}
+.pl.p0{border-top-color:var(--p0)} .pl.p1{border-top-color:var(--p1)}
+.pl.turn.p0{background:var(--p0-soft)} .pl.turn.p1{background:var(--p1-soft)}
+.pn{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.you{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px}
+.ps{font-family:var(--font-d);font-size:34px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.p0 .ps{color:var(--p0)} .p1 .ps{color:var(--p1)}
+.pt{font-size:13px;color:var(--muted);min-height:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.btn{font:inherit;font-weight:500;padding:10px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ok{border-color:var(--ok);color:var(--ok)} .btn.no{border-color:var(--bad);color:var(--bad)}
+.btn:focus-visible,.opt:focus-visible,.topic:focus-visible,.nick input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.topic{font:inherit;text-align:left;padding:14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.topic:hover{border-color:var(--ink)}
+.topic b{font-family:var(--font-d);font-size:18px}
+.topic span{font-size:13px;color:var(--muted)}
+.blk{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.blk:first-of-type{border-top:0;padding-top:0}
+.blk h3{margin:0;font-size:15px;font-weight:600}
+.words{display:flex;gap:6px;flex-wrap:wrap}
+.words span{font-family:var(--font-d);font-size:15px;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.ex{font-style:italic}
+.invite{display:flex;gap:8px;flex-wrap:wrap}
+.invite input{flex:1;min-width:180px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px}
+.rw{border-left:3px solid var(--line);padding:2px 0 2px 10px;display:flex;flex-direction:column;gap:1px}
+.rw b{font-family:var(--font-d);font-size:16px}
+.tip{background:var(--bg);border-radius:var(--radius);padding:10px 12px;font-size:15px}
+.qhead{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.qtext{font-family:var(--font-d);font-size:22px;line-height:1.4;text-wrap:balance}
+.qtext.long{font-size:18px}
+.blank{display:inline-block;min-width:64px;border-bottom:2px solid var(--ink);text-align:center;padding:0 4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.opts.long{grid-template-columns:1fr}
+.opt{font:inherit;padding:12px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:center;min-width:0;overflow-wrap:anywhere}
+button.opt{cursor:pointer}
+button.opt:hover{border-color:var(--ink)}
+.opt.sel{border:2px solid var(--focus)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.note{font-size:15px}
+.good{color:var(--ok);font-weight:600} .badc{color:var(--bad);font-weight:600}
+.miss{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.foot{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.pl,.opt{transition:background-color .15s,border-color .15s}}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Almanca düello</h1>
+      <p class="mut sub">B1-C1 · gramer, passiv, konjunktiv, kelime · sırayla ve tartışarak</p>
+    </div>
+    <span id="status" class="chip">Tek ekran modu</span>
+  </header>
+  <div class="nick"><label for="nick">Adın</label><input id="nick" maxlength="16" placeholder="Adın" autocomplete="off"></div>
+  <div class="nick" id="nick2row"><label for="nick2">2. oyuncunun adı</label><input id="nick2" maxlength="16" placeholder="Arkadaşının adı" autocomplete="off"></div>
+  <section id="board" class="board" aria-live="polite"></section>
+  <main id="main" class="card"></main>
+  <p class="foot">Arkadaşın aynı bağlantıyı açınca odaya girer. Oyun sırasında sayfayı yenileme, oda yeniden eşleşir ve oyuncu sırası değişebilir.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+(function(){
+var TOPICS={
+  prep:{
+    name:"Edatlar", sub:"Präpositionen · hangi hal?",
+    lesson:[
+      {h:"Hep Akkusativ", w:["durch","für","gegen","ohne","um"], ex:"Ich kaufe ein Geschenk für meine Mutter.", tr:"Annem için hediye alıyorum."},
+      {h:"Hep Dativ", w:["aus","bei","mit","nach","seit","von","zu"], ex:"Ich fahre mit dem Bus zur Arbeit.", tr:"İşe otobüsle gidiyorum."},
+      {h:"İkisi de olabilir (Wechselpräpositionen)", w:["an","auf","hinter","in","neben","über","unter","vor","zwischen"], rule:"Nereye? (hareket) → Akkusativ. Nerede? (durum) → Dativ.", ex:"Ich lege das Buch auf den Tisch. / Das Buch liegt auf dem Tisch.", tr:"Kitabı masaya koyuyorum. / Kitap masanın üstünde."},
+      {h:"Genitiv", w:["wegen","trotz","während"], ex:"Trotz des Regens gehen wir spazieren.", tr:"Yağmura rağmen yürüyüşe çıkıyoruz."}
+    ],
+    tip:"Önce edatın hangi grupta olduğuna bak. Wechselpräposition ise sor: nereye mi, nerede mi?",
+    qs:[
+      {c:"Dativ", t:"Ich fahre jeden Tag ___ dem Bus zur Arbeit.", hint:"Her gün işe otobüsle gidiyorum.", o:["für","mit","durch","ohne"], a:1, e:"mit hep Dativ ister: mit dem Bus. für ve durch Akkusativ, ohne de Akkusativ."},
+      {c:"Akkusativ", t:"Das Geschenk ist ___ meine Mutter.", hint:"Hediye annem için.", o:["bei","für","von","mit"], a:1, e:"für hep Akkusativ ister: für meine Mutter (annem için). bei, von, mit Dativ edatlarıdır."},
+      {c:"Dativ", t:"Ich lerne ___ einem Jahr Deutsch.", hint:"Bir yıldır Almanca öğreniyorum.", o:["für","bis","seit","durch"], a:2, e:"seit + Dativ = -den beri, hâlâ devam eden durum. für ein Jahr olsaydı 'bir yıllığına' anlamı olurdu."},
+      {c:"Nerede?", t:"Das Buch liegt ___ Tisch.", hint:"Kitap masanın üstünde duruyor.", o:["auf den","auf dem","auf der","auf das"], a:1, e:"Nerede? sorusu = durum = Dativ. Tisch maskülen olduğu için dem: auf dem Tisch."},
+      {c:"Nereye?", t:"Ich lege das Buch ___ Tisch.", hint:"Kitabı masanın üstüne koyuyorum.", o:["auf den","auf dem","auf der","auf das"], a:0, e:"Nereye? sorusu = hareket = Akkusativ. Tisch maskülen olduğu için den: auf den Tisch."},
+      {c:"Genitiv", t:"___ des Regens gehen wir spazieren.", hint:"Yağmura rağmen yürüyüşe çıkıyoruz.", o:["Mit","Trotz","Seit","Für"], a:1, e:"trotz + Genitiv = -e rağmen. des Regens Genitiv'in işareti. wegen de Genitiv ister ama 'yüzünden' demektir."}
+    ]
+  },
+  conn:{
+    name:"Bağlaçlar", sub:"Konnektoren · fiil nerede?",
+    lesson:[
+      {h:"Grup A: kutuya girmez", w:["und","aber","oder","denn","sondern"], rule:"Fiil yerini değiştirmez, cümle normal devam eder.", ex:"Ich bin müde, aber ich lerne weiter.", tr:"Yorgunum ama öğrenmeye devam ediyorum."},
+      {h:"Grup B: 1. kutuyu kendisi doldurur", w:["deshalb","trotzdem","außerdem","danach","sonst"], rule:"Fiil hemen bağlacın arkasına gelir, özne fiilden sonra gelir.", ex:"Ich bin müde. Trotzdem lerne ich weiter.", tr:"Yorgunum. Buna rağmen öğrenmeye devam ediyorum."},
+      {h:"Grup C: yan cümle kurar", w:["weil","obwohl","dass","wenn","als","ob","damit"], rule:"Fiil cümlenin en sonuna gider.", ex:"Ich lerne weiter, obwohl ich müde bin.", tr:"Yorgun olmama rağmen öğrenmeye devam ediyorum."}
+    ],
+    tip:"Bağlaçtan sonra ne geliyor? Özne geliyorsa A veya C, fiil geliyorsa B.",
+    qs:[
+      {c:"Yan cümle", t:"Ich bleibe zu Hause, ___ ich krank bin.", hint:"Evde kalıyorum, çünkü hastayım.", o:["weil","deshalb","trotzdem","außerdem"], a:0, e:"weil yan cümle kurar, fiil sona gider: ... weil ich krank bin."},
+      {c:"Fiil 2. sırada", t:"Ich bin krank. ___ bleibe ich zu Hause.", hint:"Hastayım. Bu yüzden evde kalıyorum.", o:["Weil","Deshalb","Obwohl","Dass"], a:1, e:"deshalb = bu yüzden. 1. kutuyu doldurur, fiil hemen arkasından gelir: Deshalb bleibe ich ..."},
+      {c:"Fiil 2. sırada", t:"Es regnet. ___ gehe ich spazieren.", hint:"Yağmur yağıyor. Buna rağmen yürüyüşe çıkıyorum.", o:["Obwohl","Weil","Trotzdem","Damit"], a:2, e:"trotzdem = buna rağmen, ayrı bir cümlenin başında durur, fiil hemen arkasında: Trotzdem gehe ich ..."},
+      {c:"Yan cümle", t:"Ich gehe spazieren, ___ es regnet.", hint:"Yağmur yağmasına rağmen yürüyüşe çıkıyorum.", o:["trotzdem","obwohl","deshalb","außerdem"], a:1, e:"obwohl = -e rağmen, yan cümle kurar: fiil sonda (es regnet)."},
+      {c:"Fiil yeri", t:"Hangi cümle doğru?", hint:"Almanya'da çalışmak istediğim için Almanca öğreniyorum.", long:1, o:["Ich lerne Deutsch, weil ich will in Deutschland arbeiten.","Ich lerne Deutsch, weil ich in Deutschland arbeiten will.","Ich lerne Deutsch, weil will ich in Deutschland arbeiten.","Ich lerne Deutsch, weil ich arbeiten in Deutschland will."], a:1, e:"weil yan cümle kurar, çekimli fiil (will) en sona gider: ... weil ich in Deutschland arbeiten will."},
+      {c:"Ekleme", t:"Ich habe keine Zeit. ___ habe ich keine Lust.", hint:"Vaktim yok. Ayrıca canım da istemiyor.", o:["Trotzdem","Außerdem","Obwohl","Sonst"], a:1, e:"außerdem = ayrıca, bir sebebe başka bir sebep ekler. Grup B'dir: fiil hemen arkasında (Außerdem habe ich ...)."}
+    ]
+  }
+};
+
+(function(){
+function P(s,c){return s.split("\n").filter(Boolean).map(function(l){var a=l.split("|"),o=a[2].split(";");return {c:c,t:a[0],hint:a[1],o:o,a:+a[3],e:a[4],long:o.some(function(x){return x.length>22})?1:0}})}
+function lg(o){return o.some(function(x){return x.length>22})?1:0}
+function V(s,c,tag){var p=s.split(",").map(function(x){return x.split("=")}),n=p.length,qs=[],les=[];
+  p.forEach(function(w,i){var de=i%2===0,k=de?1:0,d=[7,13,29].map(function(m){return p[(i+m)%n][k]}),pos=i%4;d.splice(pos,0,w[k]);
+    qs.push({c:c,t:de?"„"+w[0]+"“ ne demek?":"„"+w[1]+"“ Almanca'da nedir?",hint:"",o:d,a:pos,e:w[0]+" = "+w[1],long:lg(d)});});
+  for(var j=0;j<n;j+=15) les.push({h:tag+" · liste "+(j/15+1),w:p.slice(j,j+15).map(function(x){return x[0]+" – "+x[1]}),ex:"",tr:""});
+  return {qs:qs,les:les};}
+function R(w){var m=w.match(/(ung|heit|keit|schaft|ion|tät)$/);if(m)return " (-"+m[1]+" hep die)";m=w.match(/(chen|nis|ment|um)$/);return m?" (-"+m[1]+" genelde das)":"";}
+var G={der:"Tisch:masa,Stuhl:sandalye,Montag:Pazartesi,Winter:kış,Lehrer:öğretmen,Bahnhof:tren garı,Käse:peynir,Kaffee:kahve,Fehler:hata,Beruf:meslek,Arzt:doktor,Urlaub:tatil,Vorschlag:öneri,Zug:tren,Flughafen:havalimanı,Mond:ay,Wald:orman,Schlüssel:anahtar,Termin:randevu,Ausweis:kimlik",
+die:"Zeitung:gazete,Wohnung:daire,Gesundheit:sağlık,Freiheit:özgürlük,Möglichkeit:olasılık,Freundschaft:arkadaşlık,Information:bilgi,Universität:üniversite,Zahl:sayı,Küche:mutfak,Tasche:çanta,Erfahrung:deneyim,Bewerbung:başvuru,Gelegenheit:fırsat,Nachricht:haber,Verspätung:gecikme,Mannschaft:takım,Lösung:çözüm,Umwelt:çevre,Rechnung:fatura",
+das:"Mädchen:kız,Brötchen:küçük ekmek,Fenster:pencere,Gebäude:bina,Ergebnis:sonuç,Angebot:teklif,Zimmer:oda,Dokument:belge,Datum:tarih,Mittagessen:öğle yemeği,Wetter:hava durumu,Gespräch:konuşma,Problem:sorun,Ziel:hedef,Verhältnis:ilişki,Studium:üniversite eğitimi,Interesse:ilgi,Auto:araba,Hotel:otel,Kind:çocuk"};
+var ks=["der","die","das"],L=ks.map(function(k){return G[k].split(",")}),aq=[];
+for(var i=0;i<20;i++) ks.forEach(function(k,j){var w=L[j][i].split(":");aq.push({c:"Artikel",t:"___ "+w[0],hint:w[1],o:["der","die","das"],a:j,e:k+" "+w[0]+" = "+w[1]+R(w[0]),long:0});});
+var VP=`Ich warte ___ den Bus.|auf|Otobüsü bekliyorum.|warten auf + Akk
+Sie denkt oft ___ ihre Familie.|an|Ailesini sık sık düşünüyor.|denken an + Akk
+Er interessiert sich ___ Musik.|für|Müzikle ilgileniyor.|sich interessieren für + Akk
+Wir sprechen ___ das Problem.|über|Sorun hakkında konuşuyoruz.|sprechen über + Akk
+Ich freue mich ___ das Wochenende.|auf|Hafta sonunu dört gözle bekliyorum.|sich freuen auf + Akk (gelecek için)
+Sie freut sich ___ das Geschenk.|über|Hediyeye seviniyor.|sich freuen über + Akk (olmuş/şimdiki şey için)
+Er ärgert sich ___ den Lärm.|über|Gürültüye sinirleniyor.|sich ärgern über + Akk
+Ich bin ___ meiner Arbeit zufrieden.|mit|İşimden memnunum.|zufrieden sein mit + Dat
+Das hängt ___ dem Wetter ab.|von|Bu havaya bağlı.|abhängen von + Dat
+Sie träumt ___ einer Reise.|von|Bir seyahati hayal ediyor.|träumen von + Dat
+Ich bewerbe mich ___ eine Stelle.|um|Bir işe başvuruyorum.|sich bewerben um + Akk
+Es geht ___ meine Gesundheit.|um|Mesele sağlığım.|es geht um + Akk
+Ich erinnere mich ___ meine Kindheit.|an|Çocukluğumu hatırlıyorum.|sich erinnern an + Akk
+Er fragt ___ dem Weg.|nach|Yolu soruyor.|fragen nach + Dat
+Ich gratuliere dir ___ deinem Geburtstag.|zu|Doğum günün kutlu olsun.|gratulieren zu + Dat
+Wir nehmen ___ dem Kurs teil.|an|Kursa katılıyoruz.|teilnehmen an + Dat
+Das Kind fürchtet sich ___ dem Hund.|vor|Çocuk köpekten korkuyor.|sich fürchten vor + Dat
+Ich habe Angst ___ der Prüfung.|vor|Sınavdan korkuyorum.|Angst haben vor + Dat
+Sie beschwert sich ___ dem Chef über den Lärm.|bei|Patrona gürültüden şikayet ediyor.|sich beschweren bei + Dat (kişi) über + Akk (konu)
+Ich verlasse mich ___ dich.|auf|Sana güveniyorum.|sich verlassen auf + Akk
+Er entschuldigt sich ___ seiner Mutter.|bei|Annesinden özür diliyor.|sich entschuldigen bei + Dat
+Ich danke dir ___ deine Hilfe.|für|Yardımın için teşekkürler.|danken für + Akk
+Das Buch handelt ___ einem Detektiv.|von|Kitap bir dedektifi anlatıyor.|handeln von + Dat
+Sie arbeitet ___ einem Projekt.|an|Bir proje üzerinde çalışıyor.|arbeiten an + Dat
+Er hat sich ___ sie verliebt.|in|Ona aşık oldu.|sich verlieben in + Akk
+Ich rechne ___ deiner Hilfe.|mit|Yardımını bekliyorum/hesaba katıyorum.|rechnen mit + Dat
+Man muss ___ die Regeln achten.|auf|Kurallara dikkat etmek gerekir.|achten auf + Akk
+Ich bestehe ___ meiner Meinung.|auf|Fikrimde ısrar ediyorum.|bestehen auf + Dat
+Sie hört ___ der Arbeit auf.|mit|İşi bırakıyor.|aufhören mit + Dat
+Er lädt mich ___ seiner Party ein.|zu|Beni partisine davet ediyor.|einladen zu + Dat
+Ich beschäftige mich ___ dem Thema.|mit|Konuyla ilgileniyorum.|sich beschäftigen mit + Dat
+Das Paket besteht ___ drei Teilen.|aus|Paket üç parçadan oluşuyor.|bestehen aus + Dat`.split("\n");
+var pool="auf an für über um von mit vor zu nach in".split(" ");
+var vq=VP.map(function(l,i){var a=l.split("|"),p=pool.filter(function(x){return x!==a[1]}),d=[0,3,6].map(function(m){return p[(i+m)%p.length]}),pos=i%4;d.splice(pos,0,a[1]);return {c:"Fiil + edat",t:a[0],hint:a[2],o:d,a:pos,e:a[3],long:0}});
+var vl=[0,16].map(function(s,j){return {h:"Fiil + edat · liste "+(j+1),w:VP.slice(s,s+16).map(function(l){return l.split("|")[3].split(" (")[0]}),ex:"",tr:""}});
+var B1="der Termin=randevu,die Bewerbung=iş başvurusu,der Lebenslauf=özgeçmiş,das Vorstellungsgespräch=iş görüşmesi,die Kündigung=fesih/işten çıkarma,der Vertrag=sözleşme,die Miete=kira,der Vermieter=ev sahibi,die Nebenkosten=ek giderler,die Kaution=depozito,umziehen=taşınmak,die Versicherung=sigorta,das Krankenhaus=hastane,die Beschwerde=şikayet,die Erlaubnis=izin,die Genehmigung=onay/ruhsat,anmelden=kaydetmek/kaydolmak,abmelden=kaydı sildirmek,der Antrag=dilekçe/başvuru,die Behörde=resmi kurum,die Aufenthaltserlaubnis=oturma izni,die Staatsangehörigkeit=vatandaşlık,einladen=davet etmek,absagen=iptal etmek,zusagen=kabul etmek,verschieben=ertelemek,vereinbaren=kararlaştırmak,empfehlen=tavsiye etmek,vorschlagen=önermek,sich beschweren=şikayet etmek,sich bewerben=başvurmak,sich entscheiden=karar vermek,sich erinnern=hatırlamak,sich ärgern=sinirlenmek,sich freuen=sevinmek,verlieren=kaybetmek,gewinnen=kazanmak,erreichen=ulaşmak,benutzen=kullanmak,die Ausbildung=meslek eğitimi,das Praktikum=staj,das Gehalt=maaş,der Kollege=iş arkadaşı,die Besprechung=toplantı,die Fortbildung=ileri eğitim,der Abschluss=diploma/mezuniyet,die Prüfung=sınav,bestehen=sınavı geçmek,durchfallen=sınavda kalmak,die Anmeldung=kayıt,die Gebühr=ücret,wöchentlich=haftalık,regelmäßig=düzenli,ungefähr=yaklaşık,plötzlich=aniden,endlich=nihayet,wahrscheinlich=muhtemelen,die Erfahrung=deneyim,der Beruf=meslek";
+var B2="die Gesellschaft=toplum,die Wirtschaft=ekonomi,die Regierung=hükümet,die Wissenschaft=bilim,die Forschung=araştırma,die Entwicklung=gelişme,der Einfluss=etki,die Auswirkung=sonuç/etki,die Voraussetzung=ön koşul,die Maßnahme=önlem,der Vorteil=avantaj,der Nachteil=dezavantaj,die Behauptung=iddia,der Zusammenhang=bağlam/ilişki,die Entscheidung=karar,die Verantwortung=sorumluluk,die Gleichberechtigung=eşit haklar,die Verbesserung=iyileştirme,die Herausforderung=zorluk,zunehmen=artmak,abnehmen=azalmak,beeinflussen=etkilemek,bewältigen=üstesinden gelmek,berücksichtigen=dikkate almak,verursachen=neden olmak,unterstützen=desteklemek,ablehnen=reddetmek,zustimmen=katılmak,bezweifeln=şüphe etmek,erwähnen=bahsetmek,betonen=vurgulamak,vergleichen=karşılaştırmak,zusammenfassen=özetlemek,erläutern=açıklamak,bedeuten=anlamına gelmek,angemessen=uygun,wesentlich=esaslı,ausreichend=yeterli,bisher=şimdiye kadar,allerdings=ancak,dennoch=yine de,ständig=sürekli,beispielsweise=örneğin";
+var v1=V(B1,"Kelime B1","B1"),v2=V(B2,"Kelime B2-C1","B2-C1");
+var PE=`Er kommt ___ der Türkei.|Türkiye'den geliyor.|aus;von;nach;bei|0|aus + Dat: ülke, şehir, malzeme kökeni (aus der Türkei).
+Ich gehe ___ dem Essen spazieren.|Yemekten sonra yürüyüşe çıkıyorum.|nach;seit;bei;zu|0|nach + Dat = -den sonra (zaman). Şehir/ülkeye yön de nach: nach Berlin.
+Wir treffen uns ___ 8 Uhr.|Saat 8'de buluşuyoruz.|um;in;an;bei|0|Saat için um: um 8 Uhr.
+Wir treffen uns ___ Montag.|Pazartesi günü buluşuyoruz.|am;im;um;auf|0|Günler ve günün bölümleri için an + Dat: am Montag, am Abend.
+Ich bin ___ Januar geboren.|Ocak ayında doğdum.|am;im;um;auf|1|Aylar ve mevsimler için in + Dat: im Januar, im Winter.
+Er wohnt ___ seinen Eltern.|Ailesinin yanında yaşıyor.|bei;mit;zu;nach|0|bei + Dat = yanında, evinde (kişi).
+Ich gehe ___ Arzt.|Doktora gidiyorum.|zum;beim;im;am|0|Kişiye gidiş zu + Dat: zum Arzt (zu dem). beim = bei dem (yanında).
+Das Bild hängt ___ der Wand.|Resim duvarda asılı.|an;auf;in;über|0|Dikey yüzeye bitişik: an. Nerede? = Dativ: an der Wand.
+Der Hund läuft ___ das Haus herum.|Köpek evin etrafında koşuyor.|um;gegen;durch;für|0|um ... herum = etrafında. um hep Akkusativ.
+Ich gehe ___ den Park.|Parkın içinden geçiyorum.|durch;für;ohne;gegen|0|durch + Akk = içinden, boyunca.
+Er ist ___ Frühstück ins Büro gegangen.|Kahvaltı yapmadan ofise gitti.|ohne;mit;gegen;durch|0|ohne + Akk = -sız, -meden.
+___ des Streiks fahren keine Züge.|Grev yüzünden tren çalışmıyor.|Wegen;Trotz;Seit;Mit|0|wegen + Genitiv = yüzünden, nedeniyle.
+___ der Ferien arbeitet sie im Café.|Tatil boyunca kafede çalışıyor.|Während;Trotz;Wegen;Seit|0|während + Genitiv = sırasında, boyunca.
+Ich stelle das Auto ___ das Haus.|Arabayı evin arkasına park ediyorum.|hinter;vor;neben;auf|0|Nereye? = Akkusativ. hinter = arkasına: hinter das Haus.
+Sie geht ___ die Straße.|Caddenin karşısına geçiyor.|über;auf;durch;an|0|über + Akk = üzerinden karşıya geçmek: über die Straße gehen.
+Ich bleibe ___ zwei Wochen in Berlin.|İki haftalığına Berlin'de kalacağım.|für;seit;vor;nach|0|für + Akk = süre (planlanan). seit + Dat = başlangıçtan beri süren.
+Das war ___ drei Jahren.|Bu üç yıl önceydi.|vor;seit;für;nach|0|vor + Dat = önce (geçmişte): vor drei Jahren.
+Ich fahre ___ dem Zug nach München.|Trenle Münih'e gidiyorum.|mit;durch;für;bei|0|Araç için mit + Dat: mit dem Zug.
+Der Brief ist ___ meiner Schwester.|Mektup kız kardeşimden.|von;aus;für;zu|0|von + Dat = -den (kimden / sahiplik).
+Ich arbeite ___ 9 bis 17 Uhr.|Dokuzdan on yediye kadar çalışıyorum.|von;seit;ab;nach|0|von ... bis = ...den ...e kadar. ab = ...den itibaren.`;
+var CN=`Ich spare Geld, ___ ich ein Auto kaufen kann.|Araba alabilmek için para biriktiriyorum.|damit;weil;obwohl;dass|0|damit = -mek için (amaç), yan cümle: fiil sonda.
+Ich weiß, ___ er morgen kommt.|Yarın geleceğini biliyorum.|dass;ob;wenn;damit|0|dass = -diğini; bilgi/gerçeği bildirir, yan cümle: fiil sonda.
+Ich weiß nicht, ___ er morgen kommt.|Yarın gelip gelmeyeceğini bilmiyorum.|ob;dass;weil;damit|0|ob = -ip -mediğini; evet/hayır sorusunun yan cümlesi.
+___ ich nach Hause kam, war es dunkel.|Eve geldiğimde hava kararmıştı.|Als;Wenn;Ob;Dass|0|als = geçmişte tek seferlik olay. wenn = tekrar eden olay veya şimdiki/gelecek.
+___ ich Zeit habe, besuche ich dich.|Vaktim olursa seni ziyaret ederim.|Wenn;Als;Dass;Ob|0|wenn = eğer / her defasında. Gelecek şart için wenn.
+Zieh dich warm an, ___ wirst du krank.|Sıcak giyin, yoksa hasta olursun.|sonst;deshalb;obwohl;damit|0|sonst = yoksa. Grup B: fiil hemen arkasında (sonst wirst du ...).
+Das ist nicht rot, ___ blau.|Bu kırmızı değil, mavi.|sondern;aber;denn;oder|0|sondern = ... değil, tersine ...; önceki cümle olumsuz olmalı.
+Er ist reich, ___ glücklich ist er nicht.|Zengin ama mutlu değil.|aber;sondern;weil;damit|0|aber = ama (önceki cümle olumsuz değilse). Grup A: fiil yeri değişmez.
+Ich bin müde. ___ gehe ich früh ins Bett.|Yorgunum. Bu yüzden erken yatıyorum.|Deshalb;Weil;Obwohl;Dass|0|deshalb = bu yüzden, sonuç bildirir. Fiil hemen arkasında.
+Hangi cümle doğru?|Hastaydım ama işe gittim (Obwohl ile).|Obwohl ich krank war, bin ich zur Arbeit gegangen.;Obwohl ich war krank, bin ich zur Arbeit gegangen.;Obwohl ich krank war, ich bin zur Arbeit gegangen.;Obwohl war ich krank, bin ich zur Arbeit gegangen.|0|Yan cümle başta ise: yan cümlede fiil sonda, sonra ana cümle fiille başlar (..., bin ich ...).
+Hangi cümle doğru?|Bu yüzden erken yatıyorum (Deshalb ile).|Deshalb gehe ich früh ins Bett.;Deshalb ich gehe früh ins Bett.;Deshalb ich früh ins Bett gehe.;Deshalb früh gehe ich ins Bett.|0|deshalb 1. kutuyu doldurur, fiil hemen arkasına gelir, sonra özne.
+Er hat keine Zeit, ___ er viel arbeiten muss.|Çok çalışması gerektiği için vakti yok.|weil;deshalb;trotzdem;sondern|0|weil = çünkü; yan cümle, fiil (muss) sonda.
+___ gehen wir ins Kino, oder wir bleiben zu Hause.|Ya sinemaya gideriz ya da evde kalırız.|Entweder;Weder;Sowohl;Zwar|0|entweder … oder = ya … ya da (ikili bağlaç).
+Ich esse ___ Fleisch noch Fisch.|Ne et ne balık yiyorum.|weder;entweder;sowohl;nicht nur|0|weder … noch = ne … ne (olumsuz ikili bağlaç).
+Sie spricht ___ Deutsch als auch Englisch.|Hem Almanca hem İngilizce konuşuyor.|sowohl;weder;entweder;zwar|0|sowohl … als auch = hem … hem de.
+Er ist ___ klug, sondern auch freundlich.|Sadece akıllı değil, aynı zamanda arkadaş canlısı.|nicht nur;nicht mehr;kein;weder|0|nicht nur … sondern auch = sadece … değil, aynı zamanda.
+Zuerst koche ich, ___ esse ich.|Önce yemek yapıyorum, sonra yiyorum.|danach;weil;dass;obwohl|0|danach = ardından; Grup B, fiil hemen arkasında.
+Er lernt Deutsch, ___ er viel liest.|Çok okuyarak Almanca öğreniyor.|indem;weil;dass;obwohl|0|indem = -erek (yöntem), yan cümle (B2).
+Es regnete stark, ___ wir zu Hause blieben.|Çok yağmur yağdı, öyle ki evde kaldık.|sodass;obwohl;damit;ob|0|sodass = öyle ki (sonuç), yan cümle (B2).
+___ du Hunger hast, gibt es Kuchen.|Acıktıysan pasta var.|Falls;Als;Dass;Ob|0|falls = -ecek olursa / -mesi durumunda, yan cümle (B2).`;
+var T=TOPICS;
+T.prep.qs=T.prep.qs.concat(P(PE,"Edat"));
+T.conn.qs=T.conn.qs.concat(P(CN,"Bağlaç"));
+T.prep.lesson.push(
+ {h:"Zaman edatları",w:["um (saat)","am (gün)","im (ay, mevsim)","vor (önce)","nach (sonra)","seit (-den beri)","von … bis","ab (-den itibaren)"],rule:"Saat: um. Gün ve günün bölümü: am. Ay ve mevsim: im. seit devam eden süre için, für planlanan süre için.",ex:"Der Kurs beginnt am Montag um 9 Uhr im Januar.",tr:"Kurs Ocak'ta pazartesi günü saat 9'da başlıyor."},
+ {h:"Yer ve yön: aus, nach, zu, bei, von",w:["aus (içinden/ülke)","nach (şehir/ülke)","zu (kişi/yer)","bei (yanında)","von (-den)","in (ülke: die/den)"],rule:"Nereden? aus/von. Nereye? nach (şehir), zu (kişi veya kurum), in (kapalı yer). Kimin yanında? bei.",ex:"Ich komme aus der Türkei und fahre nach Berlin zu meiner Tante.",tr:"Türkiye'den geliyorum ve Berlin'e teyzemin yanına gidiyorum."},
+ {h:"Kısaltmalar (edat + artikel)",w:["zum = zu dem","zur = zu der","beim = bei dem","vom = von dem","im = in dem","am = an dem","ins = in das","ans = an das"],ex:"Ich gehe zum Arzt und danach ins Café.",tr:"Doktora gidiyorum, sonra kafeye."}
+);
+T.conn.lesson.push(
+ {h:"Yan cümle başta ise",w:["Wenn …, dann …","Weil …, …","Obwohl …, …"],rule:"Yan cümle cümlenin başındaysa, ana cümle fiille başlar (fiil 2. kutuda kalır, yan cümle 1. kutu sayılır).",ex:"Weil ich müde bin, gehe ich früh ins Bett.",tr:"Yorgun olduğum için erken yatıyorum."},
+ {h:"İkili bağlaçlar (Doppelkonjunktionen)",w:["entweder … oder","weder … noch","sowohl … als auch","nicht nur … sondern auch","zwar … aber"],rule:"Sınavlarda sık çıkar. Anlamlarını ezberle: ya…ya da, ne…ne, hem…hem, sadece…değil, aynı zamanda.",ex:"Sie spricht sowohl Deutsch als auch Englisch.",tr:"Hem Almanca hem İngilizce konuşuyor."},
+ {h:"B2 yan cümle bağlaçları",w:["indem","sodass","falls","damit","während","bevor","nachdem","seitdem"],rule:"indem = -erek. sodass = öyle ki. falls = olursa. damit = -mek için. Hepsinde fiil sona gider.",ex:"Er lernt Deutsch, indem er viel liest.",tr:"Çok okuyarak Almanca öğreniyor."}
+);
+Object.assign(T,{
+ art:{name:"Artikel",sub:"der · die · das · 60 isim",lesson:[
+  {h:"Hep die (dişil)",w:["-ung","-heit","-keit","-schaft","-ion","-tät","-ei","-in"],rule:"Bu sonekler neredeyse her zaman die alır.",ex:"die Zeitung, die Freiheit, die Information",tr:"gazete, özgürlük, bilgi"},
+  {h:"Hep das (nötr)",w:["-chen","-lein","-nis","-ment","-um","Ge-","-tum"],rule:"Küçültme ekleri her zaman das. Fiilden türeyen mastarlar da das: das Essen.",ex:"das Mädchen, das Ergebnis, das Dokument",tr:"kız, sonuç, belge"},
+  {h:"Genelde der (eril)",w:["Günler","Aylar","Mevsimler","-er (meslek)","-ismus","-ling","Yağış/rüzgâr"],rule:"Haftanın günleri, aylar ve mevsimler her zaman der: der Montag, der Winter.",ex:"der Lehrer, der Montag, der Winter",tr:"öğretmen, pazartesi, kış"}],
+  tip:"İsmi hep artikeliyle birlikte öğren. Önce sonekine bak, tanıdık değilse ezberden git.",qs:aq},
+ vp:{name:"Fiil + edat",sub:"Verben mit Präpositionen · B1-B2",lesson:vl.concat([{h:"Nasıl çalışılır?",w:["Akk","Dat"],rule:"Almanca'da bazı fiillerin edatı sabittir. Fiili edat ve haliyle birlikte ezberle. Sınavlarda hem Lesen hem Schreiben bölümünde çıkar.",ex:"Ich warte auf den Bus.",tr:"Otobüsü bekliyorum."}]),tip:"Fiili tek başına değil, edatıyla ve haliyle öğren: warten auf + Akk.",qs:vq},
+ v1:{name:"Kelime B1",sub:"Sınav kelimeleri · iş, ev, resmi işler",lesson:v1.les,tip:"15'er kelimelik listelere bak, sonra soruya geç. Sorular iki yönlüdür: Almanca → Türkçe ve Türkçe → Almanca.",qs:v1.qs},
+ v2:{name:"Kelime B2-C1",sub:"Akademik ve tartışma kelimeleri",lesson:v2.les,tip:"Bu kelimeler Schreiben ve Sprechen bölümünde argüman kurarken işine yarar.",qs:v2.qs}
+});
+})();
+
+(function(){
+var T=TOPICS,N={A:"Akkusativ",D:"Dativ",G:"Genitiv",W:"Akk. veya Dat."};
+function lg(o){return o.some(function(x){return x.length>22})?1:0}
+function Q(c,t,h,o,a,e){return {c:c,t:t,hint:h,o:o,a:a,e:e,long:lg(o)}}
+function pairs(s){return s.split(",").map(function(x){return x.split("=")})}
+function pick(p,i,offs,idx,ans){var d=[],n=p.length;offs.forEach(function(m){var j=(i+m)%n,c;for(;;){c=p[j][idx];if(c!==ans&&d.indexOf(c)<0&&j!==i)break;j=(j+1)%n}d.push(c)});return d}
+function MQ(p,wi,ti,c,offs,de,sh){return p.map(function(w,i){var ans=de?w[ti]:w[wi],d=pick(p,i,offs,de?ti:wi,ans),pos=(i+sh)%4;d.splice(pos,0,ans);return Q(c,de?"„"+w[wi]+"“ ne demek?":"„"+w[ti]+"“ Almanca'da nedir?","",d,pos,w[wi]+" = "+w[ti])})}
+function MM(p,wi,ti,c){return [].concat(MQ(p,wi,ti,c,[7,13,29],1,0),MQ(p,wi,ti,c,[7,13,29],0,1),MQ(p,wi,ti,c,[3,17,23],1,2),MQ(p,wi,ti,c,[11,19,5],0,3))}
+function cap(w){return w[0].toUpperCase()+w.slice(1)}
+// Kelime
+var p1=T.v1.qs.map(function(q){return q.e.split(" = ")});
+var ex2=pairs("die Ursache=neden,die Folge=netice,die Absicht=niyet,die Bedingung=koşul,die Beziehung=ilişki,der Gegensatz=zıtlık,die Erklärung=açıklama,das Beispiel=örnek,die Meinung=fikir,die Kritik=eleştiri,die Zukunft=gelecek,die Vergangenheit=geçmiş");
+var p2=T.v2.qs.map(function(q){return q.e.split(" = ")}).concat(ex2);
+T.v2.lesson.push({h:"B2-C1 · ek liste",w:ex2.map(function(x){return x[0]+" – "+x[1]}),ex:"",tr:""});
+T.v1.qs=MM(p1,0,1,"Kelime B1");T.v2.qs=MM(p2,0,1,"Kelime B2-C1");
+// Artikel
+var NN=[[],[],[]];T.art.qs.forEach(function(q){NN[q.a].push([q.t.slice(4),q.hint])});
+var F=[["Akkusativ","Ich sehe ___ ",["den","die","das","dem"],[0,1,2],"Akk: sadece eril değişir (der → den)."],["Dativ","Ich komme mit ___ ",["dem","der","den","das"],[0,1,0],"Dat: der/das → dem, die → der."],["Genitiv","Das ist wegen ___ ",["des","der","dem","den"],[0,1,0],"Gen: der/das → des (+ -(e)s), die → der."]],aq=[];
+for(var k=0;k<20;k++)for(var g=0;g<3;g++)F.forEach(function(f){var n=NN[g][k];aq.push(Q("Artikel · "+f[0],f[1].replace("___ ","___ ")+n[0]+".",n[1]+(f[0]==="Genitiv"&&g!==1?" · -(e)s eklenir":""),f[2],f[3][g],f[2][f[3][g]]+" "+n[0]+" = "+n[1]+". "+f[4]))});
+T.art.qs=T.art.qs.concat(aq);
+// Edat
+var PR=pairs("durch=A=içinden,für=A=için,gegen=A=karşı,ohne=A=-sız,um=A=etrafında/saat,bis=A=-e kadar,entlang=A=boyunca,aus=D=-den (içinden),bei=D=kişinin yanında/evinde,mit=D=ile,nach=D=sonra/-e (şehir),seit=D=-den beri,von=D=-den/-in (kimden),zu=D=-e/yanına,gegenüber=D=karşısında,außer=D=hariç,ab=D=-den itibaren,wegen=G=yüzünden,trotz=G=-e rağmen,während=G=sırasında,statt=G=yerine,innerhalb=G=içinde (süre/sınır),außerhalb=G=dışında,an=W=-de (yüzeye bitişik),auf=W=-in üstünde,hinter=W=-in arkasında,in=W=-in içinde,neben=W=bitişiğinde,über=W=-in üzerinde,unter=W=-in altında,vor=W=-in önünde,zwischen=W=arasında");
+var pq=[],AR={A:[["den","die","das","dem"],[0,1,2]],D:[["dem","der","den","das"],[0,1,0]],G:[["des","der","dem","den"],[0,1,0]]};
+PR.forEach(function(p){pq.push(Q("Edat · hal","„"+p[0]+"“ hangi hali ister?","",["Akkusativ","Dativ","Genitiv","Akk. veya Dat."],"ADGW".indexOf(p[1]),p[0]+" + "+N[p[1]]+" ("+p[2]+")"+(p[1]==="W"?". Nereye? Akk, nerede? Dat.":"")))});
+PR.filter(function(p){return p[1]!=="W"&&["entlang","gegenüber","bis"].indexOf(p[0])<0}).forEach(function(p,i){[0,1,2].forEach(function(g){var n=NN[g][(i*3+g*7)%20],r=AR[p[1]],a=r[1][g];pq.push(Q("Edat · artikel",p[0]+" ___ "+n[0]+".",n[1]+(p[1]==="G"&&g!==1?" · -(e)s eklenir":""),r[0],a,p[0]+" + "+N[p[1]]+": "+r[0][a]+" "+n[0]))})});
+PR.filter(function(p){return p[1]==="W"}).forEach(function(p,i){[0,1].forEach(function(k){[0,1,2].forEach(function(g){var n=NN[g][(i*5+g*3+k*7)%20],ak=k===0,r=ak?AR.A:AR.D,a=r[1][g];pq.push(Q("Edat · nerede/nereye",(ak?"Ich gehe ":"Ich bin ")+p[0]+" ___ "+n[0]+".",ak?"Nereye? (hareket) → Akkusativ":"Nerede? (durum) → Dativ",r[0],a,p[0]+" + "+(ak?"Akk":"Dat")+": "+r[0][a]+" "+n[0]))})})});
+T.prep.qs=T.prep.qs.concat(pq,MM(PR,0,2,"Edat · anlam"));
+T.prep.lesson.push({h:"Ek edatlar",w:["ab (D)","bis (A)","entlang (A)","gegenüber (D)","außer (D)","statt (G)","innerhalb (G)","außerhalb (G)"],rule:"Parantezde hali yazıyor. bis çoğu zaman artikelsiz kullanılır: bis Montag.",ex:"Statt des Busses nehme ich den Zug.",tr:"Otobüs yerine trene biniyorum."});
+// Bağlaç
+var CN=pairs("und=A=ve,aber=A=ama,oder=A=veya,denn=A=çünkü (ana cümle),sondern=A=aksine,deshalb=B=bu yüzden,deswegen=B=bu nedenle,darum=B=onun için,trotzdem=B=buna rağmen,außerdem=B=ayrıca,danach=B=ardından,dann=B=sonra,sonst=B=yoksa,also=B=yani,weil=C=çünkü (yan cümle),obwohl=C=-e rağmen,dass=C=-diğini,wenn=C=eğer/her defasında,als=C=-diğinde (geçmişte),ob=C=-ip -mediğini,damit=C=-mek için,bevor=C=-meden önce,nachdem=C=-dikten sonra,während=C=-iken,falls=C=olursa,indem=C=-erek,sodass=C=öyle ki,solange=C=-dığı sürece,sobald=C=-ir -mez,seitdem=C=-dığından beri");
+var GQ=["Fiil cümlenin sonuna gider (yan cümle)","Fiil hemen bağlacın arkasında, özne sonra gelir","Sıra değişmez: özne + fiil, bağlaç sayılmaz"],gi={C:0,B:1,A:2};
+var cq=CN.map(function(p){return Q("Bağlaç · fiil yeri","„"+p[0]+"“ ile cümle nasıl kurulur?","",GQ,gi[p[1]],p[0]+" = "+p[2]+" · "+GQ[gi[p[1]]])});
+function OS(h,ok,bad,i,e){var d=bad.slice();d.splice(i%4,0,ok);return Q("Bağlaç · cümle sırası","Hangi cümle doğru?",h,d,i%4,e)}
+var os=[];
+"weil obwohl wenn als damit bevor nachdem während falls indem sodass solange sobald".split(" ").forEach(function(w,i){var W=cap(w);
+ os.push(OS("„"+w+"“ yan cümle kurar.","Ich gehe nach Hause, "+w+" ich müde bin.",["Ich gehe nach Hause, "+w+" ich bin müde.","Ich gehe nach Hause, "+w+" bin ich müde.","Ich gehe nach Hause, "+w+" müde ich bin."],i,"Yan cümlede çekimli fiil en sona gider: ... "+w+" ich müde bin."));
+ os.push(OS("„"+w+"“ cümlenin başında.",W+" ich müde bin, gehe ich nach Hause.",[W+" ich müde bin, ich gehe nach Hause.",W+" bin ich müde, gehe ich nach Hause.",W+" ich bin müde, gehe ich nach Hause."],i+1,"Yan cümle başta ise ana cümle fiille başlar: ..., gehe ich ..."))});
+"deshalb deswegen darum trotzdem außerdem danach dann sonst also".split(" ").forEach(function(w,i){var W=cap(w);os.push(OS("Ich bin müde. + „"+w+"“","Ich bin müde. "+W+" gehe ich nach Hause.",["Ich bin müde. "+W+" ich gehe nach Hause.","Ich bin müde. "+W+" ich nach Hause gehe.","Ich bin müde. "+W+" nach Hause gehe ich."],i,W+" 1. kutuyu doldurur: fiil hemen arkasında, özne sonra (gehe ich)."))});
+T.conn.qs=T.conn.qs.concat(cq,MM(CN,0,2,"Bağlaç · anlam"),os);
+T.conn.lesson.push({h:"Ek bağlaçlar",w:["darum","deswegen","dann","also","bevor","nachdem","solange","sobald","seitdem"],rule:"darum, deswegen, dann, also: Grup B (fiil hemen arkada). bevor, nachdem, solange, sobald, seitdem: Grup C (fiil sonda).",ex:"Nachdem ich gegessen habe, gehe ich spazieren.",tr:"Yemek yedikten sonra yürüyüşe çıkıyorum."});
+// Fiil + edat
+var NV=("bitten|um|A|rica etmek,sich kümmern|um|A|ilgilenmek,glauben|an|A|inanmak,sich gewöhnen|an|A|alışmak,sich konzentrieren|auf|A|odaklanmak,hoffen|auf|A|ümit etmek,antworten|auf|A|cevap vermek,reagieren|auf|A|tepki vermek,sich vorbereiten|auf|A|hazırlanmak,verzichten|auf|A|vazgeçmek,aufpassen|auf|A|dikkat etmek,stolz sein|auf|A|gurur duymak,sich entscheiden|für|A|tercih etmek,sorgen|für|A|bakmak/sağlamak,sich bedanken|für|A|teşekkür etmek,halten|für|A|-olarak görmek,kämpfen|gegen|A|-e karşı savaşmak,diskutieren|über|A|tartışmak,nachdenken|über|A|üzerine düşünmek,sich informieren|über|A|bilgi edinmek,lachen|über|A|gülmek,sich wundern|über|A|şaşırmak,telefonieren|mit|D|telefonla konuşmak,anfangen|mit|D|başlamak,sich treffen|mit|D|buluşmak,sich verabreden|mit|D|sözleşmek,übereinstimmen|mit|D|uyuşmak,leiden|an|D|hastalığı olmak,sterben|an|D|-den ölmek,zweifeln|an|D|şüphe etmek,liegen|an|D|nedeni -de yatmak,sich erkundigen|nach|D|bilgi almak,suchen|nach|D|aramak,riechen|nach|D|kokmak,schmecken|nach|D|tadı olmak,sich sehnen|nach|D|özlemek,gehören|zu|D|-in parçası olmak,führen|zu|D|yol açmak,passen|zu|D|uymak,beitragen|zu|D|katkıda bulunmak,sich entschließen|zu|D|karar vermek,zwingen|zu|D|zorlamak,schützen|vor|D|korumak,warnen|vor|D|uyarmak,sich verstecken|vor|D|saklanmak,fliehen|vor|D|kaçmak,halten|von|D|hakkında fikri olmak,sich trennen|von|D|ayrılmak,profitieren|von|D|yararlanmak").split(",").map(function(x){return x.split("|")});
+var L=T.vp.qs.map(function(q){var pr=q.o[q.a],h=q.e.split(" (")[0].split(" + ");return {v:h[0].slice(0,h[0].length-pr.length-1),p:pr,c:h[1],tr:""}}),n0=L.length;
+NV.forEach(function(x){L.push({v:x[0],p:x[1],c:x[2]==="A"?"Akk":"Dat",tr:x[3]})});
+var amb=["sich freuen","sprechen","bestehen"],pool="auf an für über um von mit vor zu nach in".split(" "),vq=[];
+L.forEach(function(x,i){
+ if(amb.indexOf(x.v)<0){var p=pool.filter(function(z){return z!==x.p}),d=[0,3,6].map(function(m){return p[(i+m)%p.length]}),pos=i%4;d.splice(pos,0,x.p);vq.push(Q("Fiil + edat",x.v+" ___",x.tr,d,pos,x.v+" "+x.p+" + "+x.c))}
+ vq.push(Q("Fiil + edat · hal",x.v+" "+x.p+" + ___",x.tr,["Akkusativ","Dativ"],x.c==="Akk"?0:1,x.v+" "+x.p+" + "+x.c));
+});
+var NP=L.slice(n0).map(function(x){return [x.v+" "+x.p,x.tr,x.c]});
+NP.forEach(function(x,i){var d=pick(NP,i,[7,13,19],0,x[0]),pos=i%4;d.splice(pos,0,x[0]);vq.push(Q("Fiil + edat · anlam","„"+x[1]+"“ hangi fiil + edat?","",d,pos,x[0]+" + "+x[2]+" = "+x[1]))});
+T.vp.qs=T.vp.qs.concat(vq);
+[0,23].forEach(function(s,j){T.vp.lesson.push({h:"Ek fiiller · liste "+(j+1),w:NP.slice(s,s+23).map(function(x){return x[0]+" + "+x[2]+" – "+x[1]}),ex:"",tr:""})});
+})();
+
+(function(){
+var T=TOPICS;
+function lg(o){return o.some(function(x){return x.length>22})?1:0}
+function Q(c,t,h,o,a,e){return {c:c,t:t,hint:h,o:o,a:a,e:e,long:lg(o)}}
+function QR(c,t,h,ans,oth,pos,e){var d=oth.slice();pos=pos%4;d.splice(pos,0,ans);return Q(c,t,h,d,pos,e)}
+function PL(s,c){return s.split("\n").filter(Boolean).map(function(l,i){var a=l.split("|"),o=a[2].split(";"),k=+a[3];return QR(c,a[0],a[1],o[k],o.filter(function(_,j){return j!==k}),i*3+1,a[4])})}
+function cap(w){return w[0].toUpperCase()+w.slice(1)}
+function pick(p,i,offs,ans){var d=[],n=p.length;offs.forEach(function(m){var j=(i+m)%n,c;for(;;){c=p[j][0];if(c!==ans&&d.indexOf(c)<0&&j!==i)break;j=(j+1)%n}d.push(c)});return d}
+// önceki elle yazılmış soruların doğru şık yerini karıştır
+[T.prep,T.conn].forEach(function(t){t.qs.forEach(function(q,i){if(i>=6&&i<26){var c=q.o[q.a],p=(i*3+1)%q.o.length;q.o.splice(q.a,1);q.o.splice(p,0,c);q.a=p}})});
+// ---- Passiv
+var PS="Das Fenster|s|geöffnet|açmak,Die Tür|s|geschlossen|kapatmak,Das Auto|s|repariert|tamir etmek,Der Brief|s|geschrieben|yazmak,Die Briefe|p|geschrieben|yazmak,Das Essen|s|gekocht|pişirmek,Die Kinder|p|abgeholt|almaya gitmek,Der Kuchen|s|gebacken|pişirmek,Die Hausaufgaben|p|gemacht|yapmak,Das Haus|s|gebaut|inşa etmek,Die Häuser|p|verkauft|satmak,Der Tisch|s|gedeckt|kurmak,Die Rechnung|s|bezahlt|ödemek,Die Rechnungen|p|bezahlt|ödemek,Das Zimmer|s|geputzt|temizlemek,Die Zimmer|p|geputzt|temizlemek,Der Vertrag|s|unterschrieben|imzalamak,Die Fenster|p|geöffnet|açmak,Das Paket|s|geliefert|teslim etmek,Die Pakete|p|geliefert|teslim etmek,Der Text|s|übersetzt|çevirmek,Die Texte|p|übersetzt|çevirmek,Das Problem|s|gelöst|çözmek,Die Probleme|p|gelöst|çözmek,Der Patient|s|untersucht|muayene etmek,Die Patienten|p|untersucht|muayene etmek,Das Buch|s|gelesen|okumak,Die Bücher|p|gedruckt|basmak,Der Termin|s|vereinbart|kararlaştırmak,Die Termine|p|verschoben|ertelemek,Die Tickets|p|gebucht|rezerve etmek,Das Hotel|s|gebucht|rezerve etmek,Der Antrag|s|abgelehnt|reddetmek,Die Anträge|p|genehmigt|onaylamak,Die Wohnung|s|renoviert|yenilemek,Das Projekt|s|beendet|bitirmek".split(",").map(function(x){return x.split("|")});
+var pq=[];
+PS.forEach(function(x,i){var S=x[0],s=x[1]==="s",pp=x[2],h=x[3];
+ pq.push(QR("Passiv · Präsens",S+" ___ "+pp+".",h,s?"wird":"werden",s?["wurde","werden","wurden"]:["wurden","wird","wurde"],i,"Präsens Passiv: werden + Partizip II. Özne tekil ise wird, çoğul ise werden."));
+ pq.push(QR("Passiv · Präteritum",S+" ___ "+pp+".",h,s?"wurde":"wurden",s?["wird","werden","wurden"]:["werden","wurde","wird"],i+1,"Präteritum Passiv: wurde(n) + Partizip II."));
+ pq.push(QR("Passiv · Perfekt",S+" "+(s?"ist":"sind")+" "+pp+" ___.",h,"worden",["geworden","werden","wurden"],i+2,"Perfekt Passiv: sein + Partizip II + worden. geworden değil, worden!"));
+ pq.push(QR("Passiv · Futur",S+" "+(s?"wird":"werden")+" "+pp+" ___.",h,"werden",["worden","geworden","wurden"],i+3,"Futur Passiv: werden + Partizip II + werden."));
+ pq.push(QR("Passiv · Modalverb",S+" "+(s?"muss":"müssen")+" "+pp+" ___.",h,"werden",["worden","geworden","wurden"],i,"Modalverb + Partizip II + werden (mastar)."));
+ pq.push(QR("Zustandspassiv",S+" ___ "+pp+".","Durum (sonuç): "+h,s?"ist":"sind",s?["wird","wurde","worden"]:["werden","wurden","worden"],i+1,"Zustandspassiv: sein + Partizip II. İş bitmiş, sonuç durumu anlatılır."))});
+pq=pq.concat(PL("Das Buch wurde ___ dem Autor geschrieben.|Kitap yazar tarafından yazıldı.|von;durch;mit;für|0|Eylemi yapan kişi: von + Dat.\nDas Haus wurde ___ den Sturm zerstört.|Ev fırtına yüzünden yıkıldı.|durch;von;mit;für|0|Neden veya araç: durch + Akk.\nDer Brief wurde ___ der Sekretärin getippt.|Mektup sekreter tarafından yazıldı.|von;durch;bei;zu|0|Kişi: von + Dat.\nDie Tür wurde ___ einem Schlüssel geöffnet.|Kapı anahtarla açıldı.|mit;von;durch;für|0|Alet: mit + Dat.\nEr wurde ___ einen Unfall verletzt.|Bir kaza yüzünden yaralandı.|durch;von;mit;bei|0|Neden: durch + Akk.\nDas Essen wurde ___ meiner Mutter gekocht.|Yemeği annem pişirdi.|von;durch;mit;für|0|Kişi: von.\nDas Bild wurde ___ Picasso gemalt.|Resmi Picasso yaptı.|von;durch;mit;aus|0|Yapan kişi: von.\nDer Text wurde ___ dem Computer übersetzt.|Metin bilgisayarla çevrildi.|mit;von;durch;für|0|Alet: mit.\nDie Stadt wurde ___ ein Erdbeben zerstört.|Şehir depremle yıkıldı.|durch;von;mit;zu|0|Neden: durch.\nDas Auto wurde ___ dem Mechaniker repariert.|Arabayı tamirci tamir etti.|von;durch;mit;aus|0|Kişi: von.\nDer Fehler wurde ___ ein Missverständnis verursacht.|Hata bir yanlış anlamayla oldu.|durch;von;mit;für|0|Neden: durch.\nDas Paket wird ___ dem Postboten gebracht.|Paketi postacı getiriyor.|von;durch;mit;bei|0|Kişi: von.","Passiv · von/durch/mit"));
+T.passiv={name:"Passiv",sub:"Vorgangs- ve Zustandspassiv · B1-C1",lesson:[
+ {h:"Vorgangspassiv: werden + Partizip II",w:["wird … gemacht","wurde … gemacht","ist … gemacht worden","wird … gemacht werden"],rule:"Süreç. Önemli olan yapan değil, yapılan şey. Präsens: wird/werden. Präteritum: wurde/wurden. Perfekt: ist/sind … worden (geworden değil). Futur: wird … werden.",ex:"Das Auto wird repariert.",tr:"Araba tamir ediliyor."},
+ {h:"Zustandspassiv: sein + Partizip II",w:["ist geöffnet","sind geschlossen","ist repariert"],rule:"Sonuç durumu. İş bitmiştir, süreç anlatılmaz.",ex:"Das Fenster ist geöffnet.",tr:"Pencere açık."},
+ {h:"Modalverb + Passiv",w:["muss … werden","kann … werden","soll … werden","darf … werden"],rule:"Modal fiil çekimlenir, sonda Partizip II + werden gelir.",ex:"Die Rechnung muss bezahlt werden.",tr:"Fatura ödenmeli."},
+ {h:"Yapanı belirtmek: von, durch, mit",w:["von + Dat (kişi)","durch + Akk (neden, araç)","mit + Dat (alet)"],rule:"Kişi veya kurum için von, neden için durch, alet için mit kullanılır.",ex:"Das Haus wurde von dem Architekten geplant.",tr:"Evi mimar planladı."},
+ {h:"Aktiv → Passiv",w:["Akk-Objekt → Özne","Özne → von + Dat","Akk yoksa es/yok"],rule:"Aktifteki Akkusativ nesne pasifte özne olur. Aktifteki özne istenirse von + Dat olur, istenmezse düşer.",ex:"Der Lehrer erklärt die Regel. → Die Regel wird (vom Lehrer) erklärt.",tr:"Kural (öğretmen tarafından) açıklanıyor."},
+ {h:"Passiv yerine (B2)",w:["man + Aktiv","sich lassen","sein + zu","-bar / -lich"],rule:"Das lässt sich lösen = Das kann gelöst werden. Das ist zu lösen = Das muss/kann gelöst werden.",ex:"Das Problem lässt sich leicht lösen.",tr:"Sorun kolayca çözülebilir."}],
+ tip:"Önce zamanı bul: şimdi mi (wird), geçmiş mi (wurde), tamamlanmış mı (worden), gelecek mi (werden)? Sonra özne tekil mi çoğul mu bak.",qs:pq};
+// ---- Konjunktiv I ve II verileri
+var KT="sein:ist:sei:wäre:war:gewesen:s,haben:hat:habe:hätte:hatte:gehabt:h,werden:wird:werde:würde:wurde:geworden:s,können:kann:könne:könnte:konnte:gekonnt:h,müssen:muss:müsse:müsste:musste:gemusst:h,dürfen:darf:dürfe:dürfte:durfte:gedurft:h,sollen:soll:solle:sollte:sollte:gesollt:h,wollen:will:wolle:wollte:wollte:gewollt:h,wissen:weiß:wisse:wüsste:wusste:gewusst:h,kommen:kommt:komme:käme:kam:gekommen:s,gehen:geht:gehe:ginge:ging:gegangen:s,geben:gibt:gebe:gäbe:gab:gegeben:h,machen:macht:mache:machte:machte:gemacht:h,sagen:sagt:sage:sagte:sagte:gesagt:h,lernen:lernt:lerne:lernte:lernte:gelernt:h,arbeiten:arbeitet:arbeite:arbeitete:arbeitete:gearbeitet:h,fahren:fährt:fahre:führe:fuhr:gefahren:s,nehmen:nimmt:nehme:nähme:nahm:genommen:h,sehen:sieht:sehe:sähe:sah:gesehen:h,bleiben:bleibt:bleibe:bliebe:blieb:geblieben:s,bringen:bringt:bringe:brächte:brachte:gebracht:h,finden:findet:finde:fände:fand:gefunden:h,denken:denkt:denke:dächte:dachte:gedacht:h,spielen:spielt:spiele:spielte:spielte:gespielt:h,wohnen:wohnt:wohne:wohnte:wohnte:gewohnt:h,schreiben:schreibt:schreibe:schriebe:schrieb:geschrieben:h,lesen:liest:lese:läse:las:gelesen:h,laufen:läuft:laufe:liefe:lief:gelaufen:s,essen:isst:esse:äße:aß:gegessen:h,fliegen:fliegt:fliege:flöge:flog:geflogen:s,treffen:trifft:treffe:träfe:traf:getroffen:h,sprechen:spricht:spreche:spräche:sprach:gesprochen:h,schlafen:schläft:schlafe:schliefe:schlief:geschlafen:h,tragen:trägt:trage:trüge:trug:getragen:h".split(",").map(function(x){return x.split(":")});
+// [0]inf [1]ind [2]KI [3]KII [4]Prät [5]PP [6]aux
+var kq=[],FO=["Konjunktiv I","Konjunktiv II","Präteritum","Präsens"];
+KT.forEach(function(v,i){var u=[v[2],v[1],v[3],v[4]].filter(function(x,j,a){return a.indexOf(x)===j});if(u.length<4)u.push(v[0]);var o=u.slice(1);
+ kq.push(QR("Konjunktiv I","Er sagt, er ___ morgen. ("+v[0]+")","Dolaylı anlatım: Konjunktiv I",v[2],o,i,"er "+v[2]+" = "+v[0]+" fiilinin Konjunktiv I formu (stem + e). Indikativ: er "+v[1]+"."));
+ kq.push(QR("Konjunktiv I","„er "+v[2]+"“ hangi fiilin Konjunktiv I formu?","",v[0],pick(KT,i,[5,11,19],v[0]),i+1,"er "+v[2]+" = "+v[0]));
+ var fm=[[v[2],0],[v[1],3]];if(v[3]!==v[4]){fm.push([v[3],1]);fm.push([v[4],2])}
+ fm.forEach(function(f,j){var o2=FO.filter(function(_,k){return k!==f[1]});kq.push(QR("Konjunktiv I · kip tanıma","„er "+f[0]+"“ hangi biçim?","",FO[f[1]],o2,i+j,"er "+f[0]+" = "+FO[f[1]]+" ("+v[0]+")"))});
+ if(i>=9){var s=v[6]==="s";kq.push(QR("Konjunktiv I · geçmiş","Er sagt, er ___ gestern "+v[5]+".","Geçmiş: sei/habe + Partizip II",s?"sei":"habe",s?["habe","ist","hat"]:["sei","hat","ist"],i+2,v[0]+" fiili "+(s?"sein":"haben")+" ile: er "+(s?"sei ":"habe ")+v[5]+"."))}});
+T.k1={name:"Konjunktiv I",sub:"Dolaylı anlatım · B2-C1",lesson:[
+ {h:"Bildung: Stamm + -e",w:["er sei","sie habe","es werde","er könne","er komme","er gehe","sie arbeite"],rule:"Konjunktiv I, fiil kökü + -e ile kurulur. Asıl ayırt edici form 3. tekil kişidir (er/sie/es). sein: ich sei, du seist, er sei, wir seien.",ex:"Er sagt, er komme morgen.",tr:"Yarın geleceğini söylüyor."},
+ {h:"Ersatzform: Konjunktiv II",w:["sie kämen","sie hätten","wir wären","ich käme"],rule:"Konjunktiv I formu Indikativ ile aynıysa (ich, wir, sie çoğul) anlam karışmasın diye Konjunktiv II kullanılır.",ex:"Sie sagen, sie kämen später.",tr:"Daha sonra geleceklerini söylüyorlar."},
+ {h:"Geçmiş: sei / habe + Partizip II",w:["er sei gekommen","er habe gesehen","sie sei gegangen","er habe gearbeitet"],rule:"Hareket veya durum değişimi bildiren fiiller sein, diğerleri haben ile kurulur.",ex:"Er sagt, er sei gestern gekommen.",tr:"Dün geldiğini söylüyor."},
+ {h:"Gelecek: werde + mastar",w:["er werde kommen","sie werde helfen"],rule:"Gelecek için werde + Infinitiv.",ex:"Sie sagt, sie werde uns helfen.",tr:"Bize yardım edeceğini söylüyor."},
+ {h:"Nerede kullanılır?",w:["Zeitung","Nachrichten","Bericht","Referat","Schreiben (B2-C1)"],rule:"Dolaylı anlatımda: haber, rapor, akademik metin. B2-C1 sınavlarında Konjunktiv I tanımak ve doğru yazmak beklenir. dass yan cümlesi şart değildir: Er sagt, er sei krank.",ex:"Der Minister betonte, die Lage sei ernst.",tr:"Bakan durumun ciddi olduğunu vurguladı."}],
+ tip:"er/sie/es için kök + e. Form Indikativ ile aynıysa Konjunktiv II'ye geç.",qs:kq};
+// ---- Konjunktiv II
+var VK="sein:wär:1,haben:hätt:0,werden:würd:0,können:könnt:0,müssen:müsst:0,dürfen:dürft:0,sollen:sollt:0,wollen:wollt:0,wissen:wüsst:0".split(",").map(function(x){var a=x.split(":");return [a[0],[a[1]+"e",a[1]+(a[2]==="1"?"st":"est"),a[1]+"e",a[1]+"en",a[1]+(a[2]==="1"?"t":"et"),a[1]+"en"]]});
+var PN=["ich","du","er","wir","ihr","sie (Pl.)"],jq=[];
+VK.forEach(function(v,i){PN.forEach(function(p,j){var f=v[1][j],u=v[1].filter(function(x,k,a){return a.indexOf(x)===k&&x!==f});jq.push(QR("Konjunktiv II · çekim",cap(p)+" ___ ("+v[0]+")","Konjunktiv II",f,u,i+j,p+" "+f+" = "+v[0]+" Konjunktiv II"))});
+ v[1].filter(function(x,k,a){return a.indexOf(x)===k}).forEach(function(f,j){jq.push(QR("Konjunktiv II · form tanıma","„"+f+"“ hangi fiilin Konjunktiv II formu?","",v[0],pick(VK,i,[1,3,5],v[0]),i+j,f+" = "+v[0]+" fiilinin Konjunktiv II formu"))})});
+var WP=["würde","würdest","würde","würden","würdet","würden"];
+"reisen schlafen tanzen lesen essen schwimmen wandern kochen singen lernen bleiben fahren".split(" ").forEach(function(inf,i){PN.forEach(function(p,j){jq.push(QR("Konjunktiv II · würde",cap(p)+" ___ gern "+inf+".","würde + mastar",WP[j],["würde","würdest","würden","würdet"].filter(function(x){return x!==WP[j]}),i+j,p+" "+WP[j]+" + "+inf+" (würde-Form)"))})});
+KT.filter(function(v){return v[3]!==v[4]}).forEach(function(v,i){jq.push(QR("Konjunktiv II · Wunsch","Wenn er doch nur ___!","("+v[0]+") Wunschsatz: Konjunktiv II",v[3],[v[4],v[1],v[2]],i,"Wunsch: er "+v[3]+" (Konjunktiv II). Präteritum: "+v[4]+"."))});
+jq=jq.concat(PL("Wenn ich mehr Geld ___, würde ich reisen.|Daha çok param olsa seyahat ederdim.|hätte;habe;hatte;haben|0|hätte = haben'in Konjunktiv II'si.\nWenn ich du ___, würde ich zum Arzt gehen.|Yerinde olsam doktora giderdim.|wäre;bin;war;sei|0|wäre = sein'ın Konjunktiv II'si.\n___ Sie mir bitte helfen?|Bana yardım edebilir misiniz? (nazik)|Könnten;Können;Konnten;Könnt|0|Nazik rica: könnten / würden.\nAn deiner Stelle ___ ich früher ins Bett gehen.|Yerinde olsam daha erken yatardım.|würde;werde;wurde;wäre|0|Tavsiye: würde + mastar.\nIch wünschte, ich ___ mehr Zeit.|Keşke daha çok vaktim olsa.|hätte;habe;hatte;hat|0|wünschen + Konjunktiv II.\nWenn ich das gewusst ___, wäre ich nicht gekommen.|Bunu bilseydim gelmezdim.|hätte;habe;hatte;wäre|0|Geçmiş: hätte/wäre + Partizip II. wissen haben ile.\nWenn wir früher ___, hätten wir den Zug erreicht.|Daha erken gitseydik trene yetişirdik.|gegangen wären;gehen würden;gingen;gegangen hätten|0|gehen sein ile: wären gegangen.\nIch ___ gern in Berlin wohnen.|Berlin'de yaşamak isterdim.|würde;werde;wurde;wäre|0|würde + mastar.\nEr tut so, als ___ er krank.|Hastaymış gibi davranıyor.|wäre;ist;war;sei|0|als ob / als + Konjunktiv II.\nWenn es nicht regnen ___, gingen wir spazieren.|Yağmur yağmasa yürüyüşe çıkardık.|würde;wird;wurde;werde|0|würde + mastar.\nDu ___ mehr Sport treiben.|Daha çok spor yapmalısın.|solltest;sollst;sollte;sollen|0|Tavsiye: du solltest.\n___ ich bitte ein Glas Wasser haben?|Bir bardak su alabilir miyim?|Könnte;Kann;Konnte;Könnten|0|ich könnte (nazik rica).\nOhne deine Hilfe ___ ich es nicht geschafft.|Yardımın olmasaydı başaramazdım.|hätte;habe;hatte;wäre|0|schaffen haben ile: hätte geschafft.\nWenn ich Zeit ___, käme ich vorbei.|Vaktim olsa uğrardım.|hätte;habe;hatte;hat|0|hätte = Konjunktiv II.\nIch ___ nie gedacht, dass das möglich ist.|Bunun mümkün olduğunu hiç düşünmezdim.|hätte;habe;wäre;würde|0|hätte gedacht: geçmiş Konjunktiv II.\nWenn er mehr gelernt ___, hätte er die Prüfung bestanden.|Daha çok çalışsaydı sınavı geçerdi.|hätte;wäre;habe;würde|0|lernen haben ile: hätte gelernt.\nIch ___ gern ein Eis.|Bir dondurma isterdim.|möchte;möchtest;mögen;mag|0|möchte = mögen'in Konjunktiv II'si.\nWenn ich ein Vogel ___, würde ich fliegen.|Kuş olsam uçardım.|wäre;bin;war;werde|0|Gerçek dışı koşul: wäre.\n___ du mir bitte das Salz geben?|Tuzu uzatır mısın?|Würdest;Wirst;Wurdest;Wirdest|0|Würdest du ...? nazik rica.\nWir ___ gern früher gekommen.|Daha erken gelmek isterdik.|wären;haben;sind;würden|0|kommen sein ile: wären gekommen.\nIch ___ jetzt lieber zu Hause.|Şimdi evde olmayı tercih ederdim.|wäre;bin;war;sei|0|wäre lieber = olmayı tercih ederdim.\nDu ___ doch einfach anrufen können.|Basitçe arayabilirdin.|hättest;hast;hattest;wärst|0|hättest … können: modalle geçmiş Konjunktiv II.\nIch ___ das nie getan.|Bunu asla yapmazdım.|hätte;habe;wäre;würde|0|hätte getan: geçmiş Konjunktiv II.\nWenn du nur ___ würdest!|Keşke dinlesen!|zuhören;zuhörst;zugehört;zuhörtest|0|würde + mastar: zuhören.","Konjunktiv II · cümle"));
+T.k2={name:"Konjunktiv II",sub:"Dilek, rica, gerçek dışı · B1-C1",lesson:[
+ {h:"würde + Infinitiv",w:["ich würde","du würdest","er würde","wir würden","ihr würdet","sie würden"],rule:"Çoğu fiilde Konjunktiv II için würde + mastar yeterlidir ve günlük dilde en sık kullanılan yoldur.",ex:"Ich würde gern reisen.",tr:"Seyahat etmek isterdim."},
+ {h:"sein ve haben çekimi",w:["ich wäre / hätte","du wärst / hättest","er wäre / hätte","wir wären / hätten","ihr wärt / hättet","sie wären / hätten"],rule:"sein ve haben kendi Konjunktiv II formlarını kullanır, würde ile kurulmaz.",ex:"Wenn ich Zeit hätte, wäre ich dabei.",tr:"Vaktim olsa katılırdım."},
+ {h:"Modal ve sık fiiller",w:["könnte","müsste","dürfte","sollte","wollte","wüsste","käme","ginge","gäbe"],rule:"Modal fiillerde Umlaut vardır (sollen ve wollen Präteritum ile aynıdır). kommen, gehen, geben, wissen kendi formlarını kullanır.",ex:"Könnten Sie mir helfen?",tr:"Bana yardım edebilir misiniz?"},
+ {h:"Ne zaman kullanılır?",w:["Wunsch","höfliche Bitte","Ratschlag","irreale Bedingung","als ob"],rule:"Dilek (Ich wünschte, …), nazik rica (Könnten Sie …?), tavsiye (An deiner Stelle würde ich …), gerçek dışı koşul (Wenn ich reich wäre, …), karşılaştırma (Er tut so, als ob …).",ex:"Wenn ich reich wäre, würde ich reisen.",tr:"Zengin olsaydım seyahat ederdim."},
+ {h:"Geçmiş: hätte / wäre + Partizip II",w:["hätte gewusst","wäre gekommen","hätte machen können","wäre gegangen"],rule:"Geçmişte olmamış şey için hätte veya wäre + Partizip II. Hareket ve durum değişimi fiilleri wäre ile.",ex:"Wenn ich das gewusst hätte, wäre ich gekommen.",tr:"Bunu bilseydim gelirdim."}],
+ tip:"Şimdi veya gelecek: würde + mastar ya da wäre/hätte. Geçmiş: hätte/wäre + Partizip II.",qs:jq};
+// ---- Karışık
+var K=Object.keys(T),mq=[];
+for(var i=0;i<200;i++){var k=K[i%K.length],qs=T[k].qs,q=qs[(Math.floor(i/K.length)*53+K.indexOf(k)*29)%qs.length];mq.push(Object.assign({},q,{c:q.c.indexOf("·")>-1?q.c:T[k].name+" · "+q.c}))}
+T.mix={name:"Karışık sınav",sub:"Tüm konulardan karışık",lesson:[],tip:"",qs:mq};
+})();
+
+(function(){
+var T=TOPICS;
+function R(s){return s.split("\n").filter(Boolean).map(function(l){return l.split("|")})}
+T.prep.lesson=[
+{h:"Edat nedir? Önce bunu oku",rule:"Edat (Präposition) bir ismin veya zamirin önüne gelir ve o ismin hangi halde duracağını belirler. Türkçede bunu -e, -de, -den ekleri ile ilgeçler (için, ile) yapar. Almanca'da edat arkasındaki artikeli değiştirir, o yüzden her edatı anlamıyla ve haliyle birlikte öğren: mit + Dativ, für + Akkusativ. Akkusativ'de sadece eril değişir (der → den). Dativ'de çoğul isme -n eklenir.",rows:R(`Nominativ (özne)|der · die · das · die (çoğul)|Der Mann kommt.|Adam geliyor.
+Akkusativ|den · die · das · die|für den Mann|adam için
+Dativ|dem · der · dem · den (+n)|mit den Kindern|çocuklarla
+Genitiv|des (+s) · der · des (+s) · der|wegen des Regens|yağmur yüzünden`)},
+{h:"1) Hep Akkusativ: durch, für, gegen, ohne, um",rule:"Ezber: DOGFU = durch, ohne, gegen, für, um. Bunlardan sonra isim her zaman Akkusativ olur. bis ve entlang de Akkusativ ister.",rows:R(`durch|içinden, yoluyla, sayesinde|Wir gehen durch den Park.|Parkın içinden yürüyoruz.
+für|için, (süre) -lığına|Das Geschenk ist für meine Mutter.|Hediye annem için.
+gegen|karşı; çarpmak; (saat) civarı|Ich bin gegen den Plan. / Wir treffen uns gegen 8 Uhr.|Plana karşıyım. / Saat 8 civarı buluşuyoruz.
+ohne|-sız, -meden|Ich trinke Tee ohne Zucker.|Çayı şekersiz içiyorum.
+um|etrafında; saat|Wir sitzen um den Tisch. / Der Film beginnt um 20 Uhr.|Masanın etrafında oturuyoruz. / Film 20'de başlıyor.
+bis|-e kadar (çoğu zaman artikelsiz)|Ich arbeite bis Freitag.|Cumaya kadar çalışıyorum.
+entlang|boyunca (isimden sonra gelir)|Wir gehen den Fluss entlang.|Nehir boyunca yürüyoruz.`)},
+{h:"2) Hep Dativ: aus, außer, bei, mit, nach, seit, von, zu",rule:"Ezber: aus, außer, bei, mit, nach, seit, von, zu. Bunlardan sonra isim her zaman Dativ olur. gegenüber ve ab da Dativ ister.",rows:R(`aus|-den (içinden, köken, malzeme)|Ich komme aus der Türkei. / Der Tisch ist aus Holz.|Türkiye'denim. / Masa ahşaptan.
+außer|-den başka, hariç|Alle außer mir sind da.|Benden başka herkes burada.
+bei|yanında, evinde, sırasında|Ich wohne bei meinen Eltern. / beim Essen|Ailemin yanında kalıyorum. / yemek sırasında
+mit|ile; araç|Ich fahre mit dem Bus.|Otobüsle gidiyorum.
+nach|sonra; -e (şehir, ülke)|Nach dem Unterricht fahre ich nach Hause.|Dersten sonra eve gidiyorum.
+seit|-den beri (hâlâ süren)|Ich lerne seit einem Jahr Deutsch.|Bir yıldır Almanca öğreniyorum.
+von|-den, -in; tarafından|Das ist ein Brief von meiner Mutter.|Bu annemden bir mektup.
+zu|-e, -ye (kişi, kurum, yer)|Ich gehe zum Arzt.|Doktora gidiyorum.
+gegenüber|karşısında|Das Café ist gegenüber dem Bahnhof.|Kafe garın karşısında.
+ab|-den itibaren|Ab Montag arbeite ich.|Pazartesiden itibaren çalışıyorum.`)},
+{h:"3) Wechselpräpositionen: an, auf, hinter, in, neben, über, unter, vor, zwischen",rule:"Bu 9 edat iki hal alır. Wo? (nerede, durum) → Dativ. Wohin? (nereye, hareket) → Akkusativ. Önce soruyu sor, sonra hali seç.",rows:R(`an|bitişik, yüzeyde: -de, -e|Das Bild hängt an der Wand. / Ich hänge das Bild an die Wand.|Resim duvarda asılı. / Resmi duvara asıyorum.
+auf|üstünde, üstüne|Das Buch liegt auf dem Tisch. / Ich lege das Buch auf den Tisch.|Kitap masada. / Kitabı masaya koyuyorum.
+hinter|arkasında, arkasına|Der Garten ist hinter dem Haus. / Ich gehe hinter das Haus.|Bahçe evin arkasında. / Evin arkasına gidiyorum.
+in|içinde, içine|Ich bin in der Küche. / Ich gehe in die Küche.|Mutfaktayım. / Mutfağa gidiyorum.
+neben|yanında, yanına|Er sitzt neben mir. / Er setzt sich neben mich.|Yanımda oturuyor. / Yanıma oturuyor.
+über|üzerinde, üzerine; hakkında|Die Lampe hängt über dem Tisch. / Wir sprechen über das Problem.|Lamba masanın üstünde. / Sorun hakkında konuşuyoruz.
+unter|altında, altına|Die Katze schläft unter dem Bett. / Die Katze läuft unter das Bett.|Kedi yatağın altında uyuyor. / Kedi yatağın altına koşuyor.
+vor|önünde, önüne|Das Auto steht vor dem Haus. / Ich stelle das Auto vor das Haus.|Araba evin önünde duruyor. / Arabayı evin önüne park ediyorum.
+zwischen|arasında, arasına|Das Sofa steht zwischen dem Tisch und der Tür. / Ich stelle das Sofa zwischen den Tisch und die Tür.|Koltuk masayla kapı arasında. / Koltuğu masayla kapı arasına koyuyorum.`)},
+{h:"Durum fiili mi, hareket fiili mi?",rule:"Wechselpräposition ile iki fiil çifti çok çıkar: durum bildiren fiil Dativ, hareket bildiren fiil Akkusativ ister.",rows:R(`liegen → legen|yatmak → koymak, yatırmak|Das Buch liegt auf dem Tisch. / Ich lege das Buch auf den Tisch.|Kitap masada duruyor. / Kitabı masaya koyuyorum.
+stehen → stellen|ayakta durmak → dikmek, koymak|Die Flasche steht auf dem Tisch. / Ich stelle die Flasche auf den Tisch.|Şişe masada duruyor. / Şişeyi masaya koyuyorum.
+sitzen → setzen|oturmak → oturtmak, oturmak (sich setzen)|Ich sitze auf dem Stuhl. / Ich setze mich auf den Stuhl.|Sandalyede oturuyorum. / Sandalyeye oturuyorum.
+hängen → hängen|asılı durmak → asmak|Das Bild hängt an der Wand. / Ich hänge das Bild an die Wand.|Resim duvarda asılı. / Resmi duvara asıyorum.`)},
+{h:"4) Genitiv edatları: wegen, trotz, während, statt, innerhalb, außerhalb, aufgrund",rule:"Yazılı dilde ve sınavlarda Genitiv kullan. Konuşma dilinde wegen dem Wetter gibi Dativ de duyulur, ama Schreiben bölümünde Genitiv yaz. Eril ve nötr isme -s/-es eklenir.",rows:R(`wegen|yüzünden, nedeniyle|Wegen des Regens bleiben wir zu Hause.|Yağmur yüzünden evde kalıyoruz.
+trotz|-e rağmen|Trotz des Regens gehen wir spazieren.|Yağmura rağmen yürüyüşe çıkıyoruz.
+während|sırasında, boyunca|Während des Films telefoniert er.|Film sırasında telefonla konuşuyor.
+statt / anstatt|yerine|Statt des Busses nehme ich den Zug.|Otobüs yerine trene biniyorum.
+innerhalb|içinde (süre, alan)|Innerhalb einer Woche bekommen Sie Antwort.|Bir hafta içinde cevap alırsınız.
+außerhalb|dışında|Außerhalb der Stadt ist es ruhig.|Şehrin dışı sakin.
+aufgrund|nedeniyle (resmi)|Aufgrund der Krankheit fällt der Kurs aus.|Hastalık nedeniyle kurs iptal.`)},
+{h:"5) Zaman edatları",rule:"Saat: um. Gün, günün bölümü, tarih: am. Ay, mevsim, yıl: im. Süre: seit (başlangıçtan beri, hâlâ süren), für (planlanan süre), vor (geçmişte önce), in (gelecekte sonra).",rows:R(`um|saat|um 8 Uhr|saat 8'de
+am|gün, günün bölümü, tarih|am Montag, am Abend, am 5. Mai|pazartesi, akşam, 5 Mayıs'ta
+im|ay, mevsim, yıl|im Mai, im Sommer, im Jahr 2026|Mayıs'ta, yazın, 2026'da
+vor|önce (geçmiş)|Ich bin vor zwei Tagen angekommen.|İki gün önce geldim.
+in|sonra, içinde (gelecek)|In zwei Wochen habe ich Urlaub.|İki hafta sonra iznim var.
+seit|-den beri|Ich wohne seit 2020 hier.|2020'den beri burada yaşıyorum.
+für|-lığına (süre)|Ich bleibe für zwei Wochen.|İki haftalığına kalıyorum.
+ab|-den itibaren|Ab nächstem Monat arbeite ich hier.|Gelecek aydan itibaren burada çalışıyorum.
+von … bis|-den -e kadar|Von 9 bis 17 Uhr|9'dan 17'ye kadar
+zwischen … und|arasında|zwischen 8 und 9 Uhr|8 ile 9 arası
+nach|sonra|Nach dem Essen|yemekten sonra
+bei|sırasında|Beim Frühstück|kahvaltıda
+während|boyunca (Genitiv)|Während des Sommers|yaz boyunca`)},
+{h:"6) Yer ve yön: nereden, nerede, nereye?",rule:"Woher? aus / von. Wo? in / bei / an / auf. Wohin? nach / in / zu. Kişi ve kurum için bei (yanında), zu (yanına), von (yanından) üçlüsü kullanılır.",rows:R(`Woher? aus|ülke, şehir, bina içinden|Ich komme aus der Türkei.|Türkiye'denim.
+Woher? von|kişi, yer (yanından)|Ich komme vom Arzt.|Doktordan geliyorum.
+Wo? in + Dat|bina, ülke, şehir içi|Ich bin in der Schule.|Okuldayım.
+Wo? bei + Dat|kişi, iş yeri|Ich bin beim Arzt.|Doktorun yanındayım.
+Wohin? nach|artikelsiz şehir ve ülke, Hause|Ich fahre nach Berlin. / nach Hause|Berlin'e gidiyorum. / eve
+Wohin? in + Akk|artikelli ülke, bina|Ich fahre in die Türkei. / Ich gehe in die Schule.|Türkiye'ye gidiyorum. / Okula gidiyorum.
+Wohin? zu|kişi, kurum, etkinlik|Ich gehe zum Arzt / zur Bank / zum Unterricht.|Doktora / bankaya / derse gidiyorum.
+zu Hause / nach Hause|evde / eve|Ich bin zu Hause. Ich gehe nach Hause.|Evdeyim. Eve gidiyorum.`)},
+{h:"Edat + artikel kısaltmaları",w:["zum = zu dem","zur = zu der","beim = bei dem","vom = von dem","im = in dem","am = an dem","ins = in das","ans = an das","aufs = auf das","fürs = für das","durchs = durch das","ums = um das"],rule:"Konuşmada ve yazıda sık kısaltılır. Vurgu gerekirse açık yazılır: Ich gehe zu dem Arzt, den du empfohlen hast."},
+{h:"Sık yapılan hatalar",rows:R(`mit der Bus|mit dem Bus|Ich fahre mit dem Bus.|mit her zaman Dativ. Bus eril: dem.
+für dem Kind|für das Kind|Das ist für das Kind.|für her zaman Akkusativ.
+seit zwei Jahre|seit zwei Jahren|Ich lerne seit zwei Jahren Deutsch.|seit + Dativ, çoğul -n alır.
+Ich bin in die Schule|Ich bin in der Schule|Ich bin in der Schule. / Ich gehe in die Schule.|Wo? Dativ, Wohin? Akkusativ.
+wegen dem Regen (yazıda)|wegen des Regens|Wegen des Regens bleiben wir hier.|Yazılı dilde Genitiv.
+zu Haus gehen|nach Hause gehen|Ich gehe nach Hause.|Hareket: nach Hause. Durum: zu Hause.`)}];
+T.prep.tip="Önce edatın grubunu bul (DOGFU, aus-außer-bei-mit…, 9 Wechsel, Genitiv). Wechsel ise sor: Wo? Dativ, Wohin? Akkusativ.";
+T.conn.lesson=[
+{h:"Önce mantığı anla: fiil nerede?",rule:"Bağlaç seçmek aslında fiilin nereye gideceğini seçmektir. Üç grup var. A: Pozisyon 0 bağlaçları cümleyi bağlar ama sırayı bozmaz. B: Zarf bağlaçları cümlenin ilk kutusunu doldurur, fiil hemen arkasından gelir, özne ondan sonra. C: Yan cümle bağlaçlarında çekimli fiil cümlenin en sonuna gider.",rows:R(`A: und, aber, oder, denn, sondern|sıra bozulmaz|Ich bin müde, aber ich lerne weiter.|Yorgunum ama çalışmaya devam ediyorum.
+B: deshalb, trotzdem, außerdem ...|fiil 2. sırada, sonra özne|Ich bin müde. Deshalb gehe ich schlafen.|Yorgunum. Bu yüzden uyumaya gidiyorum.
+C: weil, dass, wenn, obwohl ...|fiil en sonda|Ich gehe schlafen, weil ich müde bin.|Yorgun olduğum için uyumaya gidiyorum.`)},
+{h:"Grup A: Pozisyon 0 (Hauptsatz + Hauptsatz)",rule:"aber ile sondern farkı: aber 'ama' demektir. sondern önceki cümle olumsuzsa kullanılır ve 'değil, tersine' anlamı verir. denn sadece ana cümlede kullanılır, weil ile aynı anlamdadır ama fiil sona gitmez.",rows:R(`und|ve|Ich lerne Deutsch und ich arbeite.|Almanca öğreniyorum ve çalışıyorum.
+aber|ama, fakat|Ich bin müde, aber ich lerne weiter.|Yorgunum ama çalışmaya devam ediyorum.
+oder|veya, ya da|Gehen wir ins Kino, oder bleiben wir zu Hause?|Sinemaya mı gidelim, yoksa evde mi kalalım?
+denn|çünkü (yalnız ana cümle)|Ich bleibe zu Hause, denn ich bin krank.|Evde kalıyorum, çünkü hastayım.
+sondern|değil, tersine|Ich bin nicht müde, sondern hungrig.|Yorgun değilim, açım.`)},
+{h:"Grup B: Zarf bağlaçları (fiil hemen arkada)",rule:"Bu kelimeler önceki cümleye bağlanan ayrı cümlenin başında durur. Fiil ikinci sıradadır: Deshalb gehe ich ..., Trotzdem bleibe ich ...",rows:R(`deshalb / deswegen / darum|bu yüzden, bu nedenle|Es regnet. Deshalb nehme ich einen Schirm.|Yağmur yağıyor. Bu yüzden şemsiye alıyorum.
+trotzdem|buna rağmen|Es regnet. Trotzdem gehe ich spazieren.|Yağmur yağıyor. Buna rağmen yürüyüşe çıkıyorum.
+dennoch|yine de (daha resmi)|Er ist krank. Dennoch arbeitet er.|Hasta. Yine de çalışıyor.
+außerdem|ayrıca, bunun yanında|Ich habe keine Zeit. Außerdem bin ich müde.|Vaktim yok. Ayrıca yorgunum.
+also|öyleyse, yani|Du hast Zeit, also kannst du helfen.|Vaktin var, öyleyse yardım edebilirsin.
+dann|sonra, o zaman|Zuerst koche ich, dann esse ich.|Önce yemek yapıyorum, sonra yiyorum.
+danach|ondan sonra|Ich esse. Danach gehe ich spazieren.|Yemek yiyorum. Ondan sonra yürüyüşe çıkıyorum.
+sonst|yoksa|Beeil dich, sonst verpasst du den Zug.|Acele et, yoksa treni kaçırırsın.
+allerdings / jedoch|ancak, ne var ki|Das Auto ist schön. Allerdings ist es teuer.|Araba güzel. Ancak pahalı.
+folglich|dolayısıyla|Er hat nicht gelernt. Folglich ist er durchgefallen.|Çalışmadı. Dolayısıyla kaldı.
+stattdessen|bunun yerine|Er isst kein Fleisch. Stattdessen isst er Fisch.|Et yemiyor. Bunun yerine balık yiyor.
+nämlich|çünkü, zira (cümle içinde)|Ich kann nicht kommen. Ich bin nämlich krank.|Gelemem. Çünkü hastayım.
+übrigens|bu arada|Übrigens habe ich morgen Geburtstag.|Bu arada yarın doğum günüm.`)},
+{h:"Grup C: Yan cümle bağlaçları (fiil en sonda)",rule:"Yan cümle virgülle ayrılır ve çekimli fiil en sondadır. Perfekt'te yardımcı fiil sona gider: ..., weil ich gegessen habe. Modal fiilde: ..., weil ich arbeiten muss. Ayrılabilen fiil birleşir: ..., weil ich früh aufstehe.",rows:R(`weil|çünkü|Ich bleibe zu Hause, weil ich krank bin.|Evde kalıyorum, çünkü hastayım.
+da|madem, -diği için (genelde başta)|Da es regnet, bleibe ich zu Hause.|Yağmur yağdığı için evde kalıyorum.
+obwohl|-e rağmen|Ich gehe spazieren, obwohl es regnet.|Yağmur yağmasına rağmen yürüyüşe çıkıyorum.
+dass|-diğini, -mesini|Ich weiß, dass du müde bist.|Yorgun olduğunu biliyorum.
+ob|-ip -mediğini|Ich weiß nicht, ob er kommt.|Gelip gelmeyeceğini bilmiyorum.
+wenn|eğer; her defasında|Wenn ich Zeit habe, rufe ich dich an.|Vaktim olursa seni ararım.
+falls|-ecek olursa|Falls es regnet, bleiben wir zu Hause.|Yağmur yağarsa evde kalırız.
+als|-diğinde (geçmişte tek sefer)|Als ich ein Kind war, wohnte ich in Ankara.|Çocukken Ankara'da yaşardım.
+damit|-mek için (özneler farklı)|Ich erkläre es, damit du es verstehst.|Anlaman için açıklıyorum.
+um … zu|-mek için (özne aynı, mastar)|Ich lerne Deutsch, um in Berlin zu arbeiten.|Berlin'de çalışmak için Almanca öğreniyorum.
+bevor|-meden önce|Bevor ich esse, wasche ich die Hände.|Yemekten önce ellerimi yıkıyorum.
+nachdem|-dikten sonra|Nachdem ich gegessen hatte, ging ich spazieren.|Yemek yedikten sonra yürüyüşe çıktım.
+während|-iken, -dığı sırada|Während ich koche, hört er Musik.|Ben yemek yaparken müzik dinliyor.
+seitdem / seit|-dığından beri|Seit ich in Berlin wohne, spreche ich mehr Deutsch.|Berlin'de yaşadığımdan beri daha çok Almanca konuşuyorum.
+bis|-e kadar|Ich warte, bis du kommst.|Sen gelene kadar bekliyorum.
+solange|-dığı sürece|Solange es regnet, bleiben wir hier.|Yağmur yağdığı sürece burada kalıyoruz.
+sobald|-ir -mez|Sobald ich Zeit habe, rufe ich an.|Vaktim olur olmaz ararım.
+indem|-erek (yöntem)|Man lernt Deutsch, indem man viel liest.|Çok okuyarak Almanca öğrenilir.
+sodass|öyle ki (sonuç)|Es regnete stark, sodass wir zu Hause blieben.|Çok yağmur yağdı, öyle ki evde kaldık.
+je … desto|ne kadar … o kadar|Je mehr ich lerne, desto besser verstehe ich.|Ne kadar çok çalışırsam o kadar iyi anlıyorum.
+als ob|sanki, -mış gibi (Konjunktiv II)|Er tut so, als ob er krank wäre.|Hastaymış gibi davranıyor.`)},
+{h:"Dolaylı soru: soru sözcükleri de yan cümle kurar",rule:"wo, wann, warum, wie, was, wer, wohin, woher gibi soru sözcüklerinden sonra da fiil sona gider.",rows:R(`Ich weiß nicht, wo er wohnt.|Nerede oturduğunu bilmiyorum.||
+Sie fragt, warum ich müde bin.|Neden yorgun olduğumu soruyor.||
+Weißt du, wann der Zug kommt?|Trenin ne zaman geldiğini biliyor musun?||`)},
+{h:"Karıştırılan bağlaçlar",rows:R(`wenn ↔ als|wenn: şimdi, gelecek, tekrar eden. als: geçmişte tek sefer|Wenn ich müde bin, schlafe ich. / Als ich müde war, schlief ich ein.|Yorgun olunca uyurum. / Yorgun olduğumda uyuya kaldım.
+weil ↔ denn ↔ da|üçü de 'çünkü'. weil yan cümle, denn ana cümle, da genelde cümle başında|Ich bleibe, weil / denn ich müde bin. Da ich müde bin, bleibe ich.|Yorgun olduğum için kalıyorum.
+damit ↔ um … zu|özne farklıysa damit, aynıysa um … zu|Ich lerne, um die Prüfung zu bestehen. / Ich erkläre es, damit du es verstehst.|Sınavı geçmek için çalışıyorum. / Anlaman için açıklıyorum.
+obwohl ↔ trotzdem ↔ trotz|obwohl yan cümle, trotzdem zarf, trotz edat (Genitiv)|Obwohl es regnet, gehe ich. Es regnet. Trotzdem gehe ich. Trotz des Regens gehe ich.|Hepsi 'yağmura rağmen gidiyorum'.
+dass ↔ ob|dass bilgi, ob evet/hayır sorusu|Ich weiß, dass er kommt. / Ich weiß nicht, ob er kommt.|Geleceğini biliyorum. / Gelip gelmeyeceğini bilmiyorum.
+nachdem|ana cümle Perfekt ise yan cümle Plusquamperfekt|Nachdem ich gegessen hatte, ging ich.|Yemek yedikten sonra gittim.`)},
+{h:"Çift bağlaçlar (Doppelkonjunktionen)",rows:R(`entweder … oder|ya … ya da|Entweder bleiben wir hier, oder wir gehen ins Kino.|Ya burada kalırız ya sinemaya gideriz.
+weder … noch|ne … ne|Ich habe weder Zeit noch Lust.|Ne vaktim var ne canım istiyor.
+sowohl … als auch|hem … hem de|Sie spricht sowohl Deutsch als auch Englisch.|Hem Almanca hem İngilizce konuşuyor.
+nicht nur … sondern auch|sadece … değil, aynı zamanda|Er ist nicht nur klug, sondern auch nett.|Sadece akıllı değil, aynı zamanda iyi biri.
+zwar … aber|doğru … ama|Das Auto ist zwar teuer, aber sehr gut.|Araba pahalı ama çok iyi.
+einerseits … andererseits|bir yandan … diğer yandan|Einerseits ist es günstig, andererseits ist es weit.|Bir yandan ucuz, diğer yandan uzak.`)}];
+T.conn.tip="Önce soru sor: bağlaçtan sonra özne mi geliyor (A veya C), fiil mi (B)? Fiil sonda ise C. Yan cümle cümlenin başındaysa ana cümle fiille başlar.";
+T.art.lesson=[
+{h:"Genel kural",rule:"Almanca'da her ismin cinsiyeti vardır: der (eril), die (dişil), das (nötr), çoğulda hep die. İsmi her zaman artikeliyle öğren: der Tisch, die Lampe, das Buch. Cinsiyeti çoğu zaman son ek ve anlam gruplarından tahmin edebilirsin.",rows:R(`der Tisch|masa (eril)|Der Tisch ist neu.|Masa yeni.
+die Lampe|lamba (dişil)|Die Lampe ist neu.|Lamba yeni.
+das Buch|kitap (nötr)|Das Buch ist neu.|Kitap yeni.
+die Bücher|kitaplar (çoğul)|Die Bücher sind neu.|Kitaplar yeni.`)},
+{h:"Hep die: sonekler ve gruplar",rows:R(`-ung|die Zeitung, die Wohnung|Die Wohnung ist groß.|Daire büyük.
+-heit / -keit|die Gesundheit, die Möglichkeit|Gesundheit ist wichtig.|Sağlık önemlidir.
+-schaft|die Freundschaft, die Mannschaft|Die Mannschaft gewinnt.|Takım kazanıyor.
+-ion / -tät|die Information, die Universität|Die Universität ist alt.|Üniversite eski.
+-ei / -ur / -in|die Bäckerei, die Kultur, die Lehrerin|Die Lehrerin kommt.|Öğretmen (kadın) geliyor.
+Kadınlar, çoğul|die Frau, die Kinder|Die Frau arbeitet.|Kadın çalışıyor.`)},
+{h:"Hep das: sonekler ve gruplar",rows:R(`-chen / -lein|das Mädchen, das Brötchen|Das Mädchen lacht.|Kız gülüyor.
+-nis|das Ergebnis, das Verhältnis|Das Ergebnis ist gut.|Sonuç iyi.
+-ment / -um|das Dokument, das Datum, das Studium|Das Datum ist heute.|Tarih bugün.
+Ge- ile başlayanlar|das Gebäude, das Gespräch|Das Gespräch war kurz.|Konuşma kısaydı.
+Mastar isimleşmesi|das Essen, das Lernen|Das Essen ist fertig.|Yemek hazır.
+Gençler, harfler, metaller|das Kind, das A, das Gold|Das Kind spielt.|Çocuk oynuyor.`)},
+{h:"Genelde der",rows:R(`Günler, aylar, mevsimler|der Montag, der Mai, der Winter|Der Winter ist kalt.|Kış soğuk.
+Erkekler|der Mann, der Vater|Der Vater arbeitet.|Baba çalışıyor.
+-er (meslek)|der Lehrer, der Fahrer|Der Lehrer erklärt.|Öğretmen açıklıyor.
+-ismus / -ling|der Tourismus, der Frühling|Der Frühling beginnt.|İlkbahar başlıyor.
+Hava olayları, yönler|der Regen, der Norden|Der Regen hört auf.|Yağmur dinecek.
+Alkollü içkiler, arabalar|der Wein, der BMW|Der Wein ist gut.|Şarap güzel.`)},
+{h:"Artikel hali: Nominativ, Akkusativ, Dativ, Genitiv",rows:R(`Nominativ|der · die · das · die|Der Tisch ist neu.|Masa yeni.
+Akkusativ|den · die · das · die|Ich kaufe den Tisch.|Masayı satın alıyorum.
+Dativ|dem · der · dem · den|Ich helfe dem Mann.|Adama yardım ediyorum.
+Genitiv|des · der · des · der|Das ist das Auto des Mannes.|Bu adamın arabası.`)}];
+T.art.tip="İsmi hep artikeliyle öğren. Önce sonekine bak (-ung, -heit, -chen ...), bilmiyorsan anlam grubuna (gün, ay, meslek) bak.";
+T.vp.lesson.unshift({h:"Fiil + edat nasıl çalışılır?",rule:"Bazı fiillerin edatı sabittir ve Türkçeden tahmin edilemez. Edatı ve halini fiille birlikte öğren: warten auf + Akk. Edat kişiye bağlanırsa auf ihn, auf sie denir. Şeyler için da- (darauf), soru için wo- (worauf) kullanılır. Edat ünlüyle başlıyorsa r eklenir: daran, worüber.",rows:R(`warten auf + Akk|beklemek|Ich warte auf den Bus. / Worauf wartest du? Auf den Bus.|Otobüsü bekliyorum. / Neyi bekliyorsun?
+sich freuen auf / über|-e sevinmek: gelecek (auf), olmuş şey (über)|Ich freue mich auf das Wochenende. / Ich freue mich über das Geschenk.|Hafta sonunu dört gözle bekliyorum. / Hediyeye seviniyorum.
+denken an + Akk|düşünmek|Ich denke an dich. / Woran denkst du?|Seni düşünüyorum. / Neyi düşünüyorsun?
+Kişi mi, şey mi?|kişi: auf + Akk (auf ihn); şey: darauf|Ich warte auf ihn. Ich warte darauf.|Onu bekliyorum. Onu (o şeyi) bekliyorum.
+Dativ'li örnek|mit, von, nach, zu, vor, aus|Ich beschäftige mich mit dem Thema.|Konuyla ilgileniyorum.`)});
+T.passiv.lesson.unshift({h:"Aktiv ve Passiv: zaman tablosu",rule:"Passivde önemli olan eylemi yapan değil, eylemden etkilenen şeydir. Aktifteki Akkusativ nesne pasifte özne olur. Yapan kişi istenirse von + Dativ ile eklenir.",rows:R(`Präsens|wird + Partizip II|Der Lehrer erklärt die Regel. → Die Regel wird erklärt.|Kural açıklanıyor.
+Präteritum|wurde + Partizip II|Die Regel wurde erklärt.|Kural açıklandı.
+Perfekt|ist + Partizip II + worden|Die Regel ist erklärt worden.|Kural açıklanmış.
+Plusquamperfekt|war + Partizip II + worden|Die Regel war erklärt worden.|Kural (daha önce) açıklanmıştı.
+Futur I|wird + Partizip II + werden|Die Regel wird erklärt werden.|Kural açıklanacak.
+Modal Präsens|muss + Partizip II + werden|Die Regel muss erklärt werden.|Kural açıklanmalı.
+Modal Präteritum|musste + Partizip II + werden|Die Regel musste erklärt werden.|Kural açıklanmalıydı.`)});
+T.k2.lesson.unshift({h:"Konjunktiv II ne için kullanılır?",rows:R(`Dilek|ich wünschte, Wenn ich doch nur ...|Wenn ich doch nur mehr Zeit hätte!|Keşke daha çok vaktim olsa!
+Nazik rica|könnte, würde|Könnten Sie mir bitte helfen?|Bana yardım edebilir misiniz?
+Tavsiye|an deiner Stelle, sollte|An deiner Stelle würde ich das nicht tun.|Yerinde olsam bunu yapmazdım.
+Gerçek dışı şart (şimdi)|wenn … wäre/hätte, würde|Wenn ich reich wäre, würde ich reisen.|Zengin olsaydım seyahat ederdim.
+Gerçek dışı şart (geçmiş)|hätte/wäre + Partizip II|Wenn ich Zeit gehabt hätte, wäre ich gekommen.|Vaktim olsaydı gelirdim.
+als ob|sanki|Er tut so, als ob er krank wäre.|Hastaymış gibi davranıyor.
+Temkinli ifade|dürfte, müsste|Das dürfte stimmen.|Bu doğru olmalı.`)});
+T.k1.lesson.unshift({h:"Doğrudan anlatım → dolaylı anlatım",rows:R(`Präsens → Konjunktiv I|er/sie + Stamm + e|Sie sagt: „Ich komme.“ → Sie sagt, sie komme.|'Geliyorum' diyor → geleceğini söylüyor.
+Perfekt → sei/habe + Partizip II|geçmiş|Er sagt: „Ich bin gegangen.“ → Er sagt, er sei gegangen.|'Gittim' diyor → gittiğini söylüyor.
+Futur → werde + Infinitiv|gelecek|Sie sagt: „Ich werde helfen.“ → Sie sagt, sie werde helfen.|'Yardım edeceğim' diyor.
+Ersatzform|Indikativ ile aynıysa Konjunktiv II|Sie sagen: „Wir kommen.“ → Sie sagen, sie kämen.|'Geliyoruz' diyorlar.
+Emir/rica → sollen|Aufforderung|Er sagt: „Komm!“ → Er sagt, ich solle kommen.|'Gel' diyor → gelmem gerektiğini söylüyor.`)});
+})();
+
+(function(){
+var keep=/→|Konjunktiv|Wunsch|Dolaylı|Nereye|Nerede|Geçmiş|würde|Tavsiye|nazik|Durum/;
+Object.keys(TOPICS).forEach(function(k){TOPICS[k].qs.forEach(function(q){
+ var h=q.hint||"";
+ if(/eklenir/.test(h)) h="Genitiv'de eril/nötr isme -(e)s eklenir";
+ else if(/^Durum/.test(h)) h="Durum (sonuç)";
+ else if(!keep.test(h)) h="";
+ q.hint=h;
+ if(/ ___$/.test(q.t)&&q.t.indexOf(" + ")<0&&/ \+ (Akk|Dat)$/.test(q.e||"")) q.t+=" (+ "+q.e.split(" + ")[1]+")";
+})});
+})();
+
+(function(){
+var T=TOPICS;
+function lg(o){return o.some(function(x){return x.length>22})?1:0}
+var NQ=`Ich lerne Deutsch, ___ ich in Deutschland studieren möchte.|weil;deshalb;trotzdem;sonst|weil yan cümle kurar, fiil sonda (möchte).
+Es war sehr kalt, ___ sind wir spazieren gegangen.|trotzdem;weil;obwohl;damit|trotzdem Grup B: fiil hemen arkasında (sind wir).
+Ich stehe früh auf, ___ ich den Zug nicht verpasse.|damit;weil;obwohl;ob|damit = -mek için, özneler farklı olabilir, yan cümle.
+Sie hilft mir, ___ sie selbst viel zu tun hat.|obwohl;weil;damit;falls|obwohl = -e rağmen, yan cümle.
+___ du Zeit hast, kannst du mir helfen?|Wenn;Als;Ob;Dass|wenn = eğer; şimdi veya gelecek için koşul.
+Ich frage mich, ___ er heute noch kommt.|ob;dass;wenn;damit|ob = -ip -mediğini; evet/hayır sorusunun yan cümlesi.
+Er sagte, ___ er krank sei.|dass;ob;wenn;damit|dass = -diğini; bilgi aktarır.
+___ ich in Istanbul gewohnt habe, sprach ich viel Türkisch.|Als;Wenn;Ob;Dass|als = geçmişte tek bir dönem veya olay için.
+Jedes Mal, ___ ich ihn sehe, grüßt er mich.|wenn;als;ob;dass|wenn = her defasında (tekrar eden olay).
+Ich warte hier, ___ du zurückkommst.|bis;damit;weil;obwohl|bis = -e kadar, yan cümle.
+___ ich das Buch gelesen hatte, gab ich es zurück.|Nachdem;Bevor;Während;Seit|nachdem = -dikten sonra; yan cümlede Plusquamperfekt (hatte gelesen).
+___ du ins Bett gehst, putz dir die Zähne!|Bevor;Nachdem;Weil;Obwohl|bevor = -meden önce.
+Ich rufe dich an, ___ ich angekommen bin.|sobald;obwohl;ob;sodass|sobald = -ir -mez.
+Du kannst bleiben, ___ du leise bist.|solange;obwohl;sodass;ob|solange = -dığı sürece.
+Er lernt Vokabeln, ___ er jeden Tag Karteikarten benutzt.|indem;damit;ob;obwohl|indem = -erek (yöntem).
+Es schneite so stark, ___ der Zug ausfiel.|sodass;weil;obwohl;ob|sodass = öyle ki (sonuç).
+Je mehr ich übe, ___ besser werde ich.|desto;ob;weil;dass|je … desto = ne kadar … o kadar.
+Er tut so, ___ ob er nichts gehört hätte.|als;wie;wenn;dass|als ob = sanki; Konjunktiv II ile.
+Ich habe weder Hunger ___ Durst.|noch;oder;aber;sondern|weder … noch = ne … ne.
+Er ist nicht faul, ___ sehr müde.|sondern;aber;denn;oder|sondern = değil, tersine; önceki cümle olumsuz.
+Wir können ins Kino gehen ___ zu Hause bleiben.|oder;sondern;denn;weil|oder = veya, ya da.
+Ich komme nicht mit, ___ ich keine Zeit habe.|weil;deshalb;trotzdem;sonst|weil yan cümle kurar, fiil sonda (habe).
+Das Wetter ist schlecht. ___ bleiben wir zu Hause.|Deshalb;Weil;Obwohl;Damit|deshalb Grup B: fiil hemen arkasında (bleiben wir).
+Sie ist sehr nett. ___ ist sie hilfsbereit.|Außerdem;Obwohl;Weil;Dass|außerdem = ayrıca; Grup B.
+Beeil dich, ___ kommen wir zu spät.|sonst;weil;damit;dass|sonst = yoksa; Grup B (sonst kommen wir).
+Er hat viel gelernt, ___ hat er die Prüfung bestanden.|deshalb;obwohl;weil;dass|deshalb = bu yüzden; fiil hemen arkasında.
+Er hat kaum gelernt. ___ hat er die Prüfung bestanden.|Trotzdem;Deshalb;Weil;Damit|trotzdem = buna rağmen; beklenmeyen sonuç.
+Ich gehe zur Bank, ___ ich Geld abheben kann.|damit;um;ob;weil|damit + yan cümle (fiil sonda).
+Ich gehe zur Bank, ___ Geld abzuheben.|um;damit;weil;dass|um … zu + mastar; özne aynı olduğunda.
+Hangi cümle doğru?|Ich glaube, dass er heute nicht kommt.;Ich glaube, dass er kommt heute nicht.;Ich glaube, dass kommt er heute nicht.;Ich glaube dass heute nicht er kommt.|dass yan cümle kurar: çekimli fiil en sonda (kommt).
+Hangi cümle doğru?|Weil es regnet, bleibe ich zu Hause.;Weil es regnet, ich bleibe zu Hause.;Weil regnet es, bleibe ich zu Hause.;Weil es regnet, zu Hause bleibe ich.|Yan cümle başta ise ana cümle fiille başlar: ..., bleibe ich.
+Hangi cümle doğru?|Ich bin müde. Trotzdem gehe ich zur Arbeit.;Ich bin müde. Trotzdem ich gehe zur Arbeit.;Ich bin müde. Trotzdem ich zur Arbeit gehe.;Ich bin müde. Trotzdem zur Arbeit gehe ich.|trotzdem 1. kutuyu doldurur, fiil hemen arkasında.
+Hangi cümle doğru?|Ich weiß, dass er gestern gearbeitet hat.;Ich weiß, dass er hat gestern gearbeitet.;Ich weiß, dass er gestern hat gearbeitet.;Ich weiß, dass er gearbeitet gestern hat.|Yan cümlede Perfekt: Partizip II + yardımcı fiil en sonda (gearbeitet hat).
+Hangi cümle doğru?|Er lernt, weil er die Prüfung bestehen will.;Er lernt, weil er will die Prüfung bestehen.;Er lernt, weil er die Prüfung will bestehen.;Er lernt, weil will er die Prüfung bestehen.|Yan cümlede modal fiil en sonda: mastar + will.
+Hangi cümle doğru?|Ich rufe dich an, sobald ich ankomme.;Ich rufe dich an, sobald ich komme an.;Ich rufe dich an, sobald komme ich an.;Ich rufe dich an, sobald ich an komme.|Yan cümlede ayrılabilen fiil birleşir ve sona gider: ankomme.
+Ich möchte Arzt werden, ___ studiere ich Medizin.|deshalb;weil;obwohl;ob|deshalb Grup B: fiil hemen arkasında (studiere ich).
+Weißt du, ___ der Bahnhof ist?|wo;ob;dass;damit|Dolaylı soruda soru sözcüğü (wo) yan cümle kurar, fiil sonda.
+Sie fragt, ___ ich komme.|wann;weil;obwohl;damit|wann = ne zaman; dolaylı soru, fiil sonda.
+Er arbeitet nicht nur am Tag, ___ auch in der Nacht.|sondern;aber;denn;oder|nicht nur … sondern auch = sadece … değil, aynı zamanda.
+Das ist zwar teuer, ___ sehr gut.|aber;sondern;weil;obwohl|zwar … aber = doğru … ama.
+Entweder du kommst mit, ___ du bleibst hier.|oder;aber;denn;sondern|entweder … oder = ya … ya da.
+Er spricht sowohl Türkisch ___ auch Deutsch.|als;wie;oder;noch|sowohl … als auch = hem … hem de.`.split("\n").filter(Boolean).map(function(l,i){var a=l.split("|"),o=a[1].split(";"),ans=o[0],d=o.slice(1),pos=(i*3+1)%4;d.splice(pos,0,ans);return {c:"Bağlaç",t:a[0],hint:"",o:d,a:pos,e:a[2],long:lg(d)}});
+T.conn.qs=T.conn.qs.slice(14).concat(NQ);
+})();
+
+(function(){
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+Object.keys(TOPICS).forEach(function(k){
+ var q=TOPICS[k].qs,keep=0,r=rng(k.split("").reduce(function(h,c){return (h*31+c.charCodeAt(0))|0},7)),a=q.slice(keep);
+ for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}
+ TOPICS[k].qs=q.slice(0,keep).concat(a);
+});
+})();
+
+(function(){
+var T=TOPICS;
+function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function lg(o){return o.some(function(x){return x.length>22})?1:0}
+function tok(g){return g.toLowerCase().split(/[\s\/()\-,.]+/).filter(function(x){return x.length>=3}).map(function(x){return x.slice(0,4)})}
+function ovl(a,b){var tb=tok(b);return tok(a).some(function(x){return tb.indexOf(x)>-1})}
+function vcat(d){if(/^(der|die|das) /.test(d))return "n";if(/^sich /.test(d)||(/(en|ern|eln)$/.test(d)&&d!=="angemessen"))return "v";return "x"}
+function vp(qs,name){var seen={},out=[];qs.forEach(function(q){if(q.c!==name)return;var m=q.e.split(" = ");if(seen[m[0]])return;seen[m[0]]=1;out.push({de:m[0],tr:m[1],cat:vcat(m[0])})});return out}
+function fix(qs,name,pairs){
+ var by={};pairs.forEach(function(p){by[p.de]=p});
+ qs.forEach(function(q){
+  if(q.c!==name)return;
+  var p=by[q.e.split(" = ")[0]];if(!p)return;
+  var de=q.t.indexOf("ne demek")>-1,ans=de?p.tr:p.de,r=rng(hs(q.t+q.e));
+  function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  var cs=pairs.filter(function(x){return x!==p}),same=cs.filter(function(x){return x.cat===p.cat});
+  var order=shuf(same.filter(function(x){return !ovl(x.tr,p.tr)})).concat(shuf(same.filter(function(x){return ovl(x.tr,p.tr)})),shuf(cs.filter(function(x){return x.cat!==p.cat}))),d=[];
+  order.forEach(function(x){var s=de?x.tr:x.de;if(d.length<3&&s!==ans&&d.indexOf(s)<0)d.push(s)});
+  d.splice(q.a,0,ans);q.o=d;q.long=lg(d);
+ });
+}
+var hal={},fy={};
+T.prep.qs.forEach(function(q){if(q.c==="Edat · hal")hal[q.e.split(" + ")[0]]=q.a});
+T.conn.qs.forEach(function(q){if(q.c==="Bağlaç · fiil yeri")fy[q.e.split(" = ")[0]]=q.a});
+function vg(qs,name,map){var seen={},out=[];qs.forEach(function(q){if(q.c!==name)return;var m=q.e.split(" = ");if(seen[m[0]])return;seen[m[0]]=1;out.push({de:m[0],tr:m[1],cat:String(map[m[0]])})});return out}
+fix(T.v1.qs,"Kelime B1",vp(T.v1.qs,"Kelime B1"));
+fix(T.v2.qs,"Kelime B2-C1",vp(T.v2.qs,"Kelime B2-C1"));
+fix(T.prep.qs,"Edat · anlam",vg(T.prep.qs,"Edat · anlam",hal));
+fix(T.conn.qs,"Bağlaç · anlam",vg(T.conn.qs,"Bağlaç · anlam",fy));
+// çözülen ilk sorular silindi
+T.conn.qs=T.conn.qs.slice(22);
+T.v1.qs=T.v1.qs.slice(20);
+// Karışık sınav yeniden kuruldu
+var K=Object.keys(T).filter(function(k){return k!=="mix"}),mq=[];
+for(var i=0;i<200;i++){var k=K[i%K.length],qs=T[k].qs,q=qs[(Math.floor(i/K.length)*53+K.indexOf(k)*29)%qs.length];mq.push(Object.assign({},q,{c:q.c.indexOf("·")>-1?q.c:T[k].name+" · "+q.c}))}
+T.mix.qs=mq;
+})();
+
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+var S={v:0,phase:"lobby",topic:null,qi:0,step:0,ans:null,chk:null,gain:null,score:[0,0],miss:[]};
+var room=null, peers=[], connected=false, canClaude=false, myName="", askMsg="", lastKey="";
+var mode=null, roomCode=null, lobbyRoom=null, skipWait=false, copyMsg="", ART_URL=location.origin+location.pathname;
+
+var myName2="";
+try{ myName=(localStorage.getItem("de-nick")||"").slice(0,16); myName2=(localStorage.getItem("de-nick2")||"").slice(0,16); }catch(e){}
+
+function players(){
+  return peers.filter(function(p){return p.presence&&p.presence.player===true}).sort(function(a,b){return a.peer<b.peer?-1:1});
+}
+function duo(){ return players().length>=2; }
+function mySeat(){ var ps=players(); for(var i=0;i<ps.length;i++){ if(ps[i].sameTab) return i; } return -1; }
+function canAct(seat){ if(!duo()) return true; return mySeat()===seat; }
+function pname(seat){
+  var ps=players(), p=ps[seat], nm="";
+  if(p&&p.presence&&typeof p.presence.name==="string") nm=p.presence.name.trim().slice(0,16);
+  else if(!duo()&&seat===1) nm=myName2;
+  else if(!ps.length&&seat===0) nm=myName;
+  return nm||("Oyuncu "+(seat+1));
+}
+function cur(){ return TOPICS[S.topic].qs[S.qi]; }
+function solo(){ return mode==="solo"; }
+function asker(){ return solo()?0:S.qi%2; }
+function actor(){ if(S.phase!=="quiz") return -1; if(S.step===0) return asker(); if(S.step===1) return 1-(asker()); return -1; }
+
+function clean(d){
+  if(!d||typeof d!=="object") return null;
+  var I=function(x,lo,hi){return Number.isInteger(x)&&x>=lo&&x<=hi};
+  if(!I(d.v,0,1000000)) return null;
+  if(["lobby","lesson","quiz","result"].indexOf(d.phase)<0) return null;
+  var tp=null;
+  if(d.topic!==null){ if(typeof d.topic==="string"&&Object.prototype.hasOwnProperty.call(TOPICS,d.topic)) tp=d.topic; else return null; }
+  if(d.phase!=="lobby"&&tp===null) return null;
+  var n=tp?TOPICS[tp].qs.length:1;
+  if(!I(d.qi,0,Math.max(0,n-1))||!I(d.step,0,2)) return null;
+  var ans=null; if(d.ans!==null){ if(I(d.ans,0,3)) ans=d.ans; else return null; }
+  var chk=null; if(d.chk!==null){ if(d.chk==="ok"||d.chk==="no") chk=d.chk; else return null; }
+  if(!Array.isArray(d.score)||d.score.length!==2||!I(d.score[0],0,999)||!I(d.score[1],0,999)) return null;
+  var gain=null;
+  if(d.gain!==null){ if(!Array.isArray(d.gain)||d.gain.length!==2||!I(d.gain[0],0,9)||!I(d.gain[1],0,9)) return null; gain=[d.gain[0],d.gain[1]]; }
+  var miss=Array.isArray(d.miss)?d.miss.filter(function(x){return I(x,0,999)}).slice(0,150):[];
+  return {v:d.v,phase:d.phase,topic:tp,qi:d.qi,step:d.step,ans:ans,chk:chk,gain:gain,score:[d.score[0],d.score[1]],miss:miss};
+}
+
+function push(patch){
+  S=Object.assign({},S,patch,{v:S.v+1});
+  askMsg="";
+  renderAll();
+  if(room){ room.emit("st",S).catch(function(){}); }
+}
+
+function qid(q){var s=q.t+"|"+q.o[q.a],h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h}
+function progAll(){try{var o=JSON.parse(localStorage.getItem("de-prog-v2")||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}}
+function startIdx(k){
+  var p=progAll()[k],qs=TOPICS[k].qs,n=qs.length;
+  if(!p||!Number.isInteger(p.i)||p.i<=0||p.i>=n) return 0;
+  var i=p.i;
+  if(qid(qs[i-1])!==p.id){ for(var j=0;j<n;j++){ if(qid(qs[j])===p.id){ i=j+1; break; } } }
+  return i<n?i:0;
+}
+function saveAll(){
+  try{
+    if(S.v>0) localStorage.setItem("de-state-v2",JSON.stringify(S));
+    if(S.phase==="quiz"&&S.step===2&&S.topic){
+      var q=TOPICS[S.topic].qs[S.qi];
+      if(q){ var a=progAll(); a[S.topic]={i:S.qi+1,id:qid(q)}; localStorage.setItem("de-prog-v2",JSON.stringify(a)); }
+    }
+  }catch(e){}
+}
+function loadSaved(){
+  try{ var d=JSON.parse(localStorage.getItem("de-state-v2")||"null"); var c=clean(d); return (c&&c.v>0)?c:null; }catch(e){ return null; }
+}
+function chooseTopic(k){
+  push({phase:k==="mix"?"quiz":"lesson",topic:k,qi:(k==="mix"?startIdx(k):0),step:0,ans:null,chk:null,gain:null,miss:[]});
+}
+function startQuiz(){
+  push({phase:"quiz",qi:startIdx(S.topic),step:0,ans:null,chk:null,gain:null,miss:[]});
+}
+function pick(i){
+  var a=asker();
+  if(S.phase!=="quiz"||S.step!==0||!canAct(a)) return;
+  if(solo()){
+    var right=(i===cur().a);
+    push({ans:i,chk:right?"ok":"no",step:2,gain:[right?2:0,0],score:[S.score[0]+(right?2:0),S.score[1]],miss:right?S.miss:S.miss.concat([S.qi])});
+    return;
+  }
+  push({ans:i,step:1});
+}
+function verdict(v){
+  var a=asker(), p=1-a;
+  if(S.phase!=="quiz"||S.step!==1||!canAct(p)) return;
+  var right=S.ans===cur().a;
+  var pOk=(v==="ok")===right;
+  var gain=[0,0]; gain[a]=right?2:0; gain[p]=pOk?1:0;
+  var sc=[S.score[0]+gain[0],S.score[1]+gain[1]];
+  var miss=right?S.miss:S.miss.concat([S.qi]);
+  push({chk:v,step:2,gain:gain,score:sc,miss:miss});
+}
+function next(){
+  if(S.phase!=="quiz"||S.step!==2) return;
+  if(S.qi+1>=TOPICS[S.topic].qs.length) push({phase:"result"});
+  else push({qi:S.qi+1,step:0,ans:null,chk:null,gain:null});
+}
+function ready(){
+  if(S.phase!=="lesson") return;
+  if(!duo()){ startQuiz(); return; }
+  if(room&&mySeat()>=0){ room.presence({ready:S.v}).catch(function(){}); }
+}
+function checkAdvance(){
+  if(S.phase!=="lesson"||!duo()||mySeat()!==0) return;
+  var ps=players();
+  if(ps[0].presence.ready===S.v&&ps[1].presence.ready===S.v) startQuiz();
+}
+
+function renderStatus(){
+  var el=$("status"), txt, on=false;
+  if(!mode){ txt="Mod seç"; }
+  else if(solo()){ txt="Tek oyuncu"; }
+  else if(!room){ txt="Oda kurulamadı"; }
+  else if(!connected){ txt="Bağlanıyor…"; }
+  else if(duo()){ txt="İki oyuncu bağlı"; on=true; }
+  else { txt="Odadasın, arkadaşını bekliyorsun"; }
+  el.textContent=txt;
+  el.className="chip"+(on?" on":"");
+}
+function renderBoard(){
+  var act=actor(), d=duo(), ms=mySeat(), h="";
+  $("nick2row").hidden=true;
+  if(!mode){ $("board").innerHTML=""; return; }
+  $("board").style.gridTemplateColumns=solo()?"1fr":"";
+  for(var s=0;s<(solo()?1:2);s++){
+    h+='<div class="pl p'+s+(act===s?' turn':'')+'"><div class="pn">'+esc(pname(s))+(d&&ms===s?' <span class="you">sen</span>':'')+'</div><div class="ps">'+S.score[s]+'</div><div class="pt">'+(act===s?(S.step===0?"cevaplıyor":"kontrol ediyor"):"")+'</div></div>';
+  }
+  $("board").innerHTML=h;
+}
+
+function rowHtml(r){return '<div class="rw"><div><b>'+esc(r[0])+'</b>'+(r[1]?' <span class="mut">– '+esc(r[1])+'</span>':'')+'</div>'+(r[2]?'<div class="ex">'+esc(r[2])+'</div>':'')+(r[3]?'<div class="mut note">'+esc(r[3])+'</div>':'')+'</div>'}
+function lessonHtml(t){
+  var h="";
+  t.lesson.forEach(function(b){
+    h+='<div class="blk"><h3>'+esc(b.h)+'</h3><div class="words">'+(b.w||[]).map(function(w){return '<span>'+esc(w)+'</span>'}).join("")+'</div>';
+    if(b.rule) h+='<p class="note">'+esc(b.rule)+'</p>';
+    if(b.rows) h+=b.rows.map(rowHtml).join("");
+    if(b.ex) h+='<p class="ex">'+esc(b.ex)+'</p><p class="mut note">'+esc(b.tr)+'</p>';
+    h+='</div>';
+  });
+  return h;
+}
+function qTextHtml(q){
+  var parts=q.t.split("___"), t="";
+  for(var i=0;i<parts.length;i++){
+    t+=esc(parts[i]);
+    if(i<parts.length-1) t+='<span class="blank">'+(S.step===2?esc(q.o[q.a]):"&nbsp;")+'</span>';
+  }
+  return t;
+}
+
+function renderMain(){
+  var m=$("main"), h="", d=duo(), ms=mySeat();
+  if(!mode){ m.innerHTML=modeHtml(); return; }
+  if(mode==="duo"&&!duo()&&!skipWait&&S.phase==="lobby"){ m.innerHTML=inviteHtml(); return; }
+  if(d&&ms<0||d&&ms>1){ h+='<p class="mut note">İzleyicisin, oyuna iki oyuncu katılabilir.</p>'; }
+
+  if(S.phase==="lesson"||S.phase==="quiz") h+='<div class="row"><button class="btn" data-act="back">← Konulara dön</button></div>';
+  if(S.phase==="lobby"){
+    var can=(!d||ms===0);
+    h+='<div><h2>Konu seç</h2><p class="mut">'+(solo()?'Her konuda önce kısa bir ders okursun, sonra sorular gelir.':'Her konuda önce kısa ders okursunuz. Sonra sırayla soru gelir: biri cevaplar, diğeri kontrol eder, ikiniz de nedenini konuşursunuz.')+'</p></div>';
+    if(can){
+      h+='<div class="topics">';
+      Object.keys(TOPICS).forEach(function(k){
+        h+='<button class="topic" data-act="topic" data-k="'+k+'"><b>'+esc(TOPICS[k].name)+'</b><span>'+esc(TOPICS[k].sub)+' · '+TOPICS[k].qs.length+' soru</span></button>';
+      });
+      h+='</div>';
+    } else {
+      h+='<p class="note">'+esc(pname(0))+' konu seçiyor…</p>';
+    }
+    h+='<p class="mut note">'+(solo()?'Puan: her doğru cevap +2.':'Puan: cevaplayan doğru bilirse +2, kontrol eden doğru karar verirse +1.')+'</p>';
+    h+='<div class="row"><button class="btn" data-act="modeback">← Mod seç</button></div>';
+  }
+
+  else if(S.phase==="lesson"){
+    var t=TOPICS[S.topic], ps=players();
+    h+='<div><h2>Mini ders: '+esc(t.name)+'</h2><p class="mut">'+(solo()?'Oku, bitince teste geç.':'İkiniz de okuyun, bitince hazırım deyin.')+'</p></div>';
+    h+=lessonHtml(t);
+    h+='<div class="tip">'+esc(t.tip)+'</div>';
+    if(!d){
+      h+='<div class="row"><button class="btn primary" data-act="ready">Okudum, teste geç</button></div>';
+    } else {
+      var meReady=ms>=0&&ms<2&&ps[ms].presence.ready===S.v;
+      h+='<div class="row">';
+      if(ms>=0&&ms<2){
+        h+=meReady?'<span class="chip on">Hazırsın</span>':'<button class="btn primary" data-act="ready">Okudum, hazırım</button>';
+      }
+      for(var s=0;s<2;s++){
+        h+='<span class="chip'+(ps[s].presence.ready===S.v?' on':'')+'">'+esc(pname(s))+': '+(ps[s].presence.ready===S.v?'hazır':'okuyor')+'</span>';
+      }
+      h+='</div>';
+    }
+  }
+
+  else if(S.phase==="quiz"){
+    var q=cur(), a=asker(), p=1-a, n=TOPICS[S.topic].qs.length;
+    h+='<div class="qhead"><span>Soru '+(S.qi+1)+'/'+n+' · '+esc(q.c)+'</span><span>Cevaplayan: '+esc(pname(a))+'</span></div>';
+    h+='<p class="qtext'+(q.long?' long':'')+'">'+qTextHtml(q)+'</p>';
+    h+='<p class="mut note">'+esc(q.hint)+'</p>';
+    h+='<div class="opts'+(q.long?' long':'')+'">';
+    q.o.forEach(function(o,i){
+      if(S.step===0&&canAct(a)){
+        h+='<button class="opt" data-act="pick" data-i="'+i+'">'+esc(o)+'</button>';
+      } else {
+        var cls="opt";
+        if(S.step===1&&S.ans===i) cls+=" sel";
+        if(S.step===2){ if(i===q.a) cls+=" right"; else if(i===S.ans) cls+=" wrong"; if(i===S.ans) cls+=" sel"; }
+        h+='<div class="'+cls+'">'+esc(o)+'</div>';
+      }
+    });
+    h+='</div>';
+    if(S.step===0){
+      h+=canAct(a)?'<p class="note">Sıra sende. Önce hangi kuralın çalıştığını düşün, sonra seç.</p>':'<p class="note">'+esc(pname(a))+' düşünüyor…</p>';
+    } else if(S.step===1){
+      h+='<p class="note"><b>'+esc(pname(a))+'</b> şunu seçti: <b>'+esc(q.o[S.ans])+'</b></p>';
+      if(canAct(p)){
+        h+='<p class="note">Birlikte konuşun: kural ne? Sonra karar ver, '+esc(pname(a))+' doğru mu seçti?</p><div class="row"><button class="btn ok" data-act="verdict" data-v="ok">Bence doğru</button><button class="btn no" data-act="verdict" data-v="no">Bence yanlış</button></div>';
+      } else {
+        h+='<p class="note">'+esc(pname(p))+' kontrol ediyor…</p>';
+      }
+    } else {
+      var right=S.ans===q.a, pOk=(S.chk==="ok")===right;
+      h+='<p class="note">'+(right?'<span class="good">'+esc(pname(a))+' doğru bildi (+2).</span>':'<span class="badc">'+esc(pname(a))+' yanlış seçti.</span> Doğrusu: <b>'+esc(q.o[q.a])+'</b>')+'</p>';
+      if(!solo()) h+='<p class="note">'+esc(pname(p))+' "'+(S.chk==="ok"?'doğru':'yanlış')+'" dedi: '+(pOk?'<span class="good">haklıydı (+1).</span>':'<span class="badc">yanılmıştı.</span>')+'</p>';
+      h+='<div class="tip">'+esc(q.e)+'</div>';
+      h+='<p class="note">'+(solo()?'Hangi kural çalıştı? Kendi hayatından bir cümle kur.':'Şimdi konuşun: bu cevapta hangi kural çalıştı? Kendi hayatınızdan bir cümle kurun.')+'</p>';
+      h+='<div class="row"><button class="btn primary" data-act="next">'+(S.qi+1>=n?'Sonuçları gör':'Sonraki soru')+'</button>';
+      if(S.qi+1<n) h+='<button class="btn" data-act="finish">Turu bitir</button>';
+      if(canClaude) h+='<button class="btn" data-act="ask">Claude\'a sor</button>';
+      h+='</div>';
+      if(askMsg) h+='<p class="mut note">'+esc(askMsg)+'</p>';
+    }
+  }
+
+  else if(S.phase==="result"){
+    var tt=TOPICS[S.topic], s0=S.score[0], s1=S.score[1];
+    var win=s0===s1?"Berabere.":(pname(s0>s1?0:1)+" önde.");
+    h+='<div><h2>Tur bitti</h2><p>'+(solo()?('Puanın: '+s0+'.'):(esc(win)+' '+esc(pname(0))+' '+s0+', '+esc(pname(1))+' '+s1+'.'))+'</p></div>';
+    if(S.miss.length){
+      h+='<div><h3 style="margin:0 0 4px;font-size:15px">Tekrar bakılacaklar</h3>';
+      S.miss.forEach(function(i){
+        var q=tt.qs[i]; if(!q) return;
+        h+='<div class="miss"><span class="ex">'+esc(q.t.indexOf("___")>-1?q.t.replace("___",q.o[q.a]):q.o[q.a])+'</span><span class="mut">'+esc(q.e)+'</span></div>';
+      });
+      h+='</div>';
+    } else {
+      h+='<p class="note good">Bu turda hiç yanlış yok.</p>';
+    }
+    if(!d||ms===0) h+='<div class="row"><button class="btn primary" data-act="again">Başka konu seç</button></div>';
+    else h+='<p class="mut note">'+esc(pname(0))+' yeni konu seçecek.</p>';
+  }
+  m.innerHTML=h;
+}
+function renderAll(){ saveAll(); renderStatus(); renderBoard(); renderMain(); }
+
+$("main").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]"); if(!b) return;
+  var a=b.getAttribute("data-act");
+  if(a==="topic"){
+    var k=b.getAttribute("data-k");
+    if(Object.prototype.hasOwnProperty.call(TOPICS,k)&&S.phase==="lobby"&&(!duo()||mySeat()===0)) chooseTopic(k);
+  } else if(a==="mode"){ chooseMode(b.getAttribute("data-m")); }
+  else if(a==="copy"){ copyLink(); }
+  else if(a==="skipwait"){ skipWait=true; renderAll(); }
+  else if(a==="modeback"){ leaveDuo(); mode=null; skipWait=false; renderAll(); }
+  else if(a==="ready"){ ready(); }
+  else if(a==="pick"){ pick(parseInt(b.getAttribute("data-i"),10)); }
+  else if(a==="verdict"){ verdict(b.getAttribute("data-v")); }
+  else if(a==="next"){ next(); }
+  else if(a==="back"){ if(S.phase==="lesson"||S.phase==="quiz") push({phase:"lobby",topic:null,qi:0,step:0,ans:null,chk:null,gain:null,miss:[]}); }
+  else if(a==="finish"){ if(S.phase==="quiz"&&S.step===2) push({phase:"result"}); }
+  else if(a==="again"){ if(!duo()||mySeat()===0) push({phase:"lobby",topic:null,qi:0,step:0,ans:null,chk:null,gain:null,miss:[]}); }
+  else if(a==="ask"){
+    if(lobbyRoom&&lobbyRoom.sendToClaudeSession&&S.phase==="quiz"&&S.step===2){
+      var q=cur();
+      lobbyRoom.sendToClaudeSession({label:"Düello sorusu",question:q.t.replace("___","_"),correct:q.o[q.a],picked:S.ans===null?"":q.o[S.ans],note:"Bu kuralı bana daha basit anlat, B1 seviyesinde, Türkçe açıklamayla."})
+        .then(function(){ askMsg="Sohbetine eklendi, oradan gönderebilirsin."; renderMain(); })
+        .catch(function(){ askMsg="Şu an Claude'a gönderilemedi."; renderMain(); });
+    }
+  }
+});
+
+$("nick").value=myName;
+$("nick2").value=myName2;
+$("nick2").addEventListener("input",function(){
+  myName2=this.value.trim().slice(0,16);
+  try{ localStorage.setItem("de-nick2",myName2); }catch(e){}
+  renderAll();
+});
+$("nick").addEventListener("input",function(){
+  myName=this.value.trim().slice(0,16);
+  try{ localStorage.setItem("de-nick",myName); }catch(e){}
+  if(room){ room.presence({name:myName}).catch(function(){}); }
+  renderBoard();
+});
+
+function onPeersChanged(){
+  var key=players().map(function(p){return p.peer}).join(",");
+  if(key!==lastKey){
+    lastKey=key;
+    if(room&&S.v>0&&players().length>=2){ room.emit("st",S).catch(function(){}); }
+  }
+  checkAdvance();
+  renderAll();
+}
+
+function newCode(){var c="",a="abcdefghjkmnpqrstuvwxyz23456789";for(var i=0;i<6;i++)c+=a.charAt(Math.floor(Math.random()*a.length));return c}
+function modeHtml(){
+  return '<div><h2>Nasıl oynamak istersin?</h2><p class="mut">İstediğin zaman “Mod seç” ile değiştirebilirsin.</p></div>'
+   +'<div class="topics"><button class="topic" data-act="mode" data-m="solo"><b>Tek oyuncu</b><span>Kendi başına çalış. Cevabın anında kontrol edilir.</span></button>'
+   +'<button class="topic" data-act="mode" data-m="duo"><b>Çift oyuncu</b><span>Davet bağlantısı al, arkadaşını çağır, sırayla oynayın.</span></button></div>';
+}
+function inviteHtml(){
+  var st=!room?'Oda kurulamadı. İnterneti kontrol edip sayfayı yenile.':(!connected?'Bağlanıyor…':'Odadasın, arkadaşını bekliyorsun…');
+  return '<div><h2>Arkadaşını çağır</h2><p class="mut">Bağlantıyı gönder, açınca odaya girer.</p></div>'
+   +'<div class="invite"><input id="invlink" readonly value="'+esc(ART_URL+"#oda-"+roomCode)+'"><button class="btn primary" data-act="copy">Bağlantıyı kopyala</button></div>'
+   +'<p class="note">'+esc(st)+(copyMsg?' '+esc(copyMsg):'')+'</p>'
+   +'<div class="row"><button class="btn" data-act="skipwait">Beklemeden başla</button><button class="btn" data-act="modeback">← Geri</button></div>';
+}
+function copyLink(){
+  var link=ART_URL+"#oda-"+roomCode, done=function(ok){ copyMsg=ok?"Bağlantı kopyalandı.":"Kopyalanamadı, kutudaki bağlantıyı elle kopyala."; renderMain(); };
+  try{ navigator.clipboard.writeText(link).then(function(){done(true)},function(){done(false)}); }catch(e){ done(false); }
+}
+function leaveDuo(){
+  try{ if(room&&room.leave) room.leave(); }catch(e){}
+  room=null; peers=[]; connected=false; roomCode=null; lastKey="";
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ try{ location.hash=""; }catch(e2){} }
+}
+function chooseMode(m){
+  if(m!=="solo"&&m!=="duo") return;
+  skipWait=false; copyMsg="";
+  if(m==="solo"){ mode="solo"; renderAll(); return; }
+  S=Object.assign({},S,{phase:"lobby",topic:null,qi:0,step:0,ans:null,chk:null,gain:null,score:[0,0],miss:[],v:S.v+1});
+  mode="duo"; roomCode=newCode(); sset("de-host",roomCode);
+  try{ location.hash="oda-"+roomCode; }catch(e){}
+  renderAll();
+  startDuo(roomCode);
+}
+function bindRoom(){
+  try{
+    connected=room.connected?!!room.connected():true;
+    peers=room.peers?Array.prototype.slice.call(room.peers()):[];
+    room.onConnection(function(c){ connected=c; renderAll(); },function(){});
+    room.onPeers(function(ch){ peers=(ch&&ch.peers)||(room.peers?Array.prototype.slice.call(room.peers()):[]); onPeersChanged(); },function(){});
+    room.on("st",function(m){
+      if(m.sameTab) return;
+      var c=clean(m.data);
+      if(c&&c.v>S.v){ S=c; askMsg=""; checkAdvance(); renderAll(); }
+    },function(){});
+    room.presence({player:true,name:myName}).catch(function(){});
+    if(lobbyRoom&&lobbyRoom.canSendToClaudeSession){
+      lobbyRoom.canSendToClaudeSession().then(function(v){ canClaude=(v==="available"||v==="available_if_opened"); renderMain(); }).catch(function(){});
+    }
+  }catch(e){}
+  renderAll();
+}
+// Bağlantı: PeerJS ile iki cihaz arasında. Odayı kuran "a" (1. oyuncu), linkle gelen "b".
+function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function sset(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+function peerRoom(code,isHost){
+  var me=isHost?"a":"b", other=isHost?"b":"a", hostId="almanca-duello-"+code;
+  var cid=sget("de-cid")||newCode(); sset("de-cid",cid);
+  var peer=null, conn=null, mine={}, theirs=null, last=0, dead=false, full=false, retry=null, beat=null;
+  var cbPeers=null, cbConn=null, cbSt=null, online=false;
+  function list(){ var l=[{peer:me,sameTab:true,presence:mine}]; if(theirs) l.push({peer:other,sameTab:false,presence:theirs}); return l; }
+  function changed(){ if(cbPeers) cbPeers({peers:list()}); }
+  function setOnline(v){ online=v; if(cbConn) cbConn(v); }
+  function send(m){ if(conn&&conn.open){ try{conn.send(m)}catch(e){} } }
+  function drop(){ var c=conn; conn=null; if(c){ try{c.close()}catch(e){} } if(theirs){ theirs=null; changed(); } }
+  function wire(c){
+    conn=c; last=Date.now();
+    c.on("open",function(){ if(conn!==c) return; last=Date.now(); send({k:"p",d:mine}); });
+    c.on("data",function(m){
+      if(conn!==c||!m||typeof m!=="object") return;
+      last=Date.now();
+      if(m.k==="p"&&m.d&&typeof m.d==="object"){ theirs=m.d; changed(); }
+      else if(m.k==="st"&&cbSt) cbSt({data:m.d,sameTab:false});
+      else if(m.k==="full"){ full=true; drop(); }
+    });
+    c.on("close",function(){ if(conn===c){ drop(); again(); } });
+    c.on("error",function(){ if(conn===c){ drop(); again(); } });
+  }
+  function dial(){
+    if(dead||full||isHost||!peer||peer.destroyed||conn) return;
+    if(peer.disconnected){ peer.reconnect(); return; }
+    wire(peer.connect(hostId,{reliable:true,serialization:"json",metadata:{cid:cid}}));
+  }
+  function again(){ if(dead||full) return; clearTimeout(retry); retry=setTimeout(dial,2500); }
+  function start(){
+    if(dead) return;
+    var opts=window.PEER_OPTS||{};
+    peer=isHost?new Peer(hostId,opts):new Peer(opts);
+    peer.on("open",function(){ setOnline(true); dial(); });
+    peer.on("connection",function(c){
+      if(!isHost){ c.close(); return; }
+      var same=conn&&conn.metadata&&c.metadata&&conn.metadata.cid===c.metadata.cid;
+      if(conn&&conn.open&&!same){ c.on("open",function(){ c.send({k:"full"}); setTimeout(function(){c.close()},500); }); return; }
+      drop(); wire(c);
+    });
+    peer.on("disconnected",function(){ if(!dead) setTimeout(function(){ if(!dead&&peer.disconnected&&!peer.destroyed) peer.reconnect(); },2000); });
+    peer.on("error",function(e){
+      var t=e&&e.type;
+      if(t==="peer-unavailable"){ drop(); again(); }
+      else if(peer.destroyed&&!dead){ setOnline(false); setTimeout(start,3000); }
+    });
+  }
+  beat=setInterval(function(){
+    if(!conn){ if(!isHost&&online) dial(); return; }
+    send({k:"ping"});
+    if(Date.now()-last>12000){ drop(); again(); }
+  },3000);
+  start();
+  return {
+    connected:function(){return online}, peers:list,
+    onConnection:function(f){cbConn=f}, onPeers:function(f){cbPeers=f},
+    on:function(t,f){cbSt=f},
+    emit:function(t,d){ send({k:"st",d:d}); return Promise.resolve(); },
+    presence:function(p){ mine=Object.assign({},mine,p); send({k:"p",d:mine}); changed(); return Promise.resolve(); },
+    leave:function(){ dead=true; clearTimeout(retry); clearInterval(beat); drop(); if(peer) peer.destroy(); }
+  };
+}
+async function startDuo(code){
+  if(!window.Peer){ room=null; renderAll(); return; }
+  room=peerRoom(code,sget("de-host")===code);
+  bindRoom();
+}
+async function boot(){
+  var hm=/^#oda-([a-z0-9]{4,12})$/.exec(location.hash||"");
+  if(hm){ mode="duo"; roomCode=hm[1]; }
+  else { var sv=loadSaved(); if(sv) S=sv; }
+  renderAll();
+  if(hm) await startDuo(hm[1]);
+}
+boot();
+})();
+</script>
+</body></html>
